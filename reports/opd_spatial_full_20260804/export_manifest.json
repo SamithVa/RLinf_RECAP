@@ -1,0 +1,31 @@
+{
+  "source": {
+    "path": "/private/Projects/OPD/RLinf/logs/eval/opd_spatial_full_20260804/summary.csv",
+    "sha256": "a21c742b44d0931cbdee3d60daa3da2ad4c3f4d2ab0ab32975eeffd30058a4fa"
+  },
+  "metric": "eval/success_once",
+  "confidence_interval": "two-sided 95% Wilson score interval",
+  "teacher_treatment": "horizontal dashed reference line with CI band",
+  "exports": [
+    {
+      "path": "plot_data.csv",
+      "bytes": 1295,
+      "sha256": "c8422c23f3822c13fd45924cdd814a9c549b00a5b4f5d2b0650d5ba528b6d782"
+    },
+    {
+      "path": "opd_success_vs_step.png",
+      "bytes": 195500,
+      "sha256": "b08715e4641cae04db180f8dd0de1a46718ae5ecdb1bd94034e2bb0fbd3efb97"
+    },
+    {
+      "path": "opd_success_vs_step.svg",
+      "bytes": 80449,
+      "sha256": "76637032d2d4654f8d94fdffd262321b61488b34e3284a55b741e02c8305250d"
+    },
+    {
+      "path": "opd_success_vs_step.pdf",
+      "bytes": 34803,
+      "sha256": "46831dd93470efbf8b5d5eea8c10c0e95493b638366d454345d7356a0c0086d2"
+    }
+  ]
+}
