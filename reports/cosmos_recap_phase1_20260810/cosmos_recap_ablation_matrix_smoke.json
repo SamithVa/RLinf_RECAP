@@ -1,0 +1,120 @@
+{
+  "schema_version": "rlinf.cosmos-recap-ablation-smoke.v1",
+  "date": "2026-08-11",
+  "status": "passed",
+  "purpose": "Resolve and execute the four component-controlled PI0.5/Cosmos/RECAP training arms through the formal RLinf Hydra/Ray/FSDP entrypoint.",
+  "shared_contract": {
+    "base_checkpoint": "model/pi05_true_base_starvla",
+    "checkpoint_format": "starvla_pi05",
+    "dataset": "datasets/LIBERO-Cosmos-Policy",
+    "suite": "libero_10",
+    "episode_split": "train",
+    "advantage_tag": "recap_n10_q30_fail300",
+    "cache_sha256_verification": true,
+    "smoke_episode_id": 445,
+    "smoke_episode_success": true,
+    "smoke_num_frames": 341,
+    "global_batch_size": 1,
+    "max_steps": 1,
+    "lr_warmup_steps": 0,
+    "save_interval": -1
+  },
+  "arms": {
+    "baseline": {
+      "config": "examples/offline_rl/config/cosmos_recap_baseline_openpi.yaml",
+      "include_cosmos": false,
+      "cosmos_conditioning_enabled": false,
+      "recap_prompt_routing_enabled": false,
+      "unconditional_prob": 1.0,
+      "guidance_type": "no_guide",
+      "guidance_scale": 0.0,
+      "cosmos_prefix_projector_lr": null,
+      "metrics": {
+        "loss": 0.6796720623970032,
+        "grad_norm": 1.9190497398376465,
+        "learning_rate": 0.00002499999936844688,
+        "training_seconds": 3.706917,
+        "step_seconds": 3.728122,
+        "conditional_count": 0.0,
+        "unconditional_count": 1.0,
+        "positive_label_count": 1.0
+      },
+      "log": "logs/cfg_rl/ablation_smoke_20260811/baseline/run.log"
+    },
+    "cosmos_only": {
+      "config": "examples/offline_rl/config/cosmos_recap_cosmos_only_openpi.yaml",
+      "include_cosmos": true,
+      "cosmos_conditioning_enabled": true,
+      "recap_prompt_routing_enabled": false,
+      "unconditional_prob": 1.0,
+      "guidance_type": "no_guide",
+      "guidance_scale": 0.0,
+      "cosmos_prefix_projector_lr": 0.0005,
+      "metrics": {
+        "loss": 0.6711743474006653,
+        "grad_norm": 1.9328416585922241,
+        "learning_rate": 0.00002499999936844688,
+        "training_seconds": 3.994945,
+        "step_seconds": 4.01956,
+        "conditional_count": 0.0,
+        "unconditional_count": 1.0,
+        "positive_label_count": 1.0
+      },
+      "log": "logs/cfg_rl/ablation_smoke_20260811/cosmos_only/run.log"
+    },
+    "recap_only": {
+      "config": "examples/offline_rl/config/cosmos_recap_recap_only_openpi.yaml",
+      "include_cosmos": false,
+      "cosmos_conditioning_enabled": false,
+      "recap_prompt_routing_enabled": true,
+      "unconditional_prob": 0.1,
+      "guidance_type": "positive",
+      "guidance_scale": 1.5,
+      "cosmos_prefix_projector_lr": null,
+      "metrics": {
+        "loss": 0.4879927337169647,
+        "grad_norm": 1.6384620666503906,
+        "learning_rate": 0.00002499999936844688,
+        "training_seconds": 3.654073,
+        "step_seconds": 3.677426,
+        "conditional_count": 1.0,
+        "unconditional_count": 0.0,
+        "positive_label_count": 1.0
+      },
+      "log": "logs/cfg_rl/ablation_smoke_20260811/recap_only/run.log"
+    },
+    "cosmos_recap": {
+      "config": "examples/offline_rl/config/cosmos_recap_cfg_openpi.yaml",
+      "include_cosmos": true,
+      "cosmos_conditioning_enabled": true,
+      "recap_prompt_routing_enabled": true,
+      "unconditional_prob": 0.1,
+      "guidance_type": "positive",
+      "guidance_scale": 1.5,
+      "cosmos_prefix_projector_lr": 0.0005,
+      "metrics": {
+        "loss": 0.6327543258666992,
+        "grad_norm": 2.3232221603393555,
+        "learning_rate": 0.00002499999936844688,
+        "training_seconds": 4.135746,
+        "step_seconds": 4.161029,
+        "conditional_count": 1.0,
+        "unconditional_count": 0.0,
+        "positive_label_count": 1.0
+      },
+      "log": "logs/cfg_rl/ablation_smoke_20260811/cosmos_recap/run.log"
+    }
+  },
+  "assertions": {
+    "hydra_compose_and_validate": "passed for all four configs",
+    "formal_runner_exit_code_zero": true,
+    "real_starvla_checkpoint_loaded": true,
+    "real_cache_and_sidecar_consumed": true,
+    "nonzero_action_head_optimizer_step": true,
+    "expected_prompt_route_observed": true,
+    "all_metrics_finite": true,
+    "ray_processes_after_run": 0,
+    "gpu_compute_processes_after_run": 0
+  },
+  "scope_note": "This report proves configuration identity, data routing, forward/backward, and one optimizer step. It is not a LIBERO success-rate result and does not replace full training plus online evaluation."
+}

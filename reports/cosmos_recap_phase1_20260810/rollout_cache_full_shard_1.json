@@ -1,0 +1,2012 @@
+{
+  "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+  "status": "passed",
+  "dataset": "/private/data/datasets/LIBERO-Cosmos-Policy",
+  "dataset_fingerprint": "70e873fbf717a065c0daaa49c2be816f08ec643b011cb328795f89dbd5c4dbae",
+  "arguments": {
+    "dataset": "/private/data/datasets/LIBERO-Cosmos-Policy",
+    "output_dir": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1",
+    "policy_dir": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B",
+    "base_model_dir": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World",
+    "cosmos_python": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+    "suite": "libero_10",
+    "outcome": "all",
+    "task_id": null,
+    "episode_id": null,
+    "source_name": null,
+    "num_shards": 7,
+    "shard_index": 1,
+    "max_episodes": 0,
+    "max_frames_per_episode": 0,
+    "batch_size": 8,
+    "seed": 195,
+    "num_denoising_steps": 5,
+    "gpu_rank": 1,
+    "compression": "lzf",
+    "overwrite": false,
+    "continue_on_error": true,
+    "dry_run": false,
+    "manifest": "/private/Projects/RLinf/reports/cosmos_recap_phase1_20260810/rollout_cache_full_shard_1.json"
+  },
+  "episodes": [
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=10--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 0,
+      "episode_id": 10,
+      "success": true,
+      "num_frames": 230,
+      "task_description": "put both the alphabet soup and the tomato sauce in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=17--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 0,
+      "episode_id": 17,
+      "success": true,
+      "num_frames": 274,
+      "task_description": "put both the alphabet soup and the tomato sauce in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=23--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 0,
+      "episode_id": 23,
+      "success": false,
+      "num_frames": 278,
+      "task_description": "put both the alphabet soup and the tomato sauce in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=3--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 0,
+      "episode_id": 3,
+      "success": true,
+      "num_frames": 255,
+      "task_description": "put both the alphabet soup and the tomato sauce in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=36--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 0,
+      "episode_id": 36,
+      "success": true,
+      "num_frames": 276,
+      "task_description": "put both the alphabet soup and the tomato sauce in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=42--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 0,
+      "episode_id": 42,
+      "success": false,
+      "num_frames": 292,
+      "task_description": "put both the alphabet soup and the tomato sauce in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=49--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 0,
+      "episode_id": 49,
+      "success": true,
+      "num_frames": 275,
+      "task_description": "put both the alphabet soup and the tomato sauce in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=100--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 1,
+      "episode_id": 100,
+      "success": true,
+      "num_frames": 254,
+      "task_description": "put both the cream cheese box and the butter in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=57--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 1,
+      "episode_id": 57,
+      "success": true,
+      "num_frames": 303,
+      "task_description": "put both the cream cheese box and the butter in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=64--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 1,
+      "episode_id": 64,
+      "success": true,
+      "num_frames": 272,
+      "task_description": "put both the cream cheese box and the butter in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=71--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 1,
+      "episode_id": 71,
+      "success": true,
+      "num_frames": 271,
+      "task_description": "put both the cream cheese box and the butter in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=78--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 1,
+      "episode_id": 78,
+      "success": true,
+      "num_frames": 257,
+      "task_description": "put both the cream cheese box and the butter in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=85--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 1,
+      "episode_id": 85,
+      "success": true,
+      "num_frames": 278,
+      "task_description": "put both the cream cheese box and the butter in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=92--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 1,
+      "episode_id": 92,
+      "success": true,
+      "num_frames": 247,
+      "task_description": "put both the cream cheese box and the butter in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=99--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 1,
+      "episode_id": 99,
+      "success": true,
+      "num_frames": 243,
+      "task_description": "put both the cream cheese box and the butter in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=107--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 2,
+      "episode_id": 107,
+      "success": true,
+      "num_frames": 301,
+      "task_description": "turn on the stove and put the moka pot on it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=114--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 2,
+      "episode_id": 114,
+      "success": false,
+      "num_frames": 218,
+      "task_description": "turn on the stove and put the moka pot on it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=121--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 2,
+      "episode_id": 121,
+      "success": true,
+      "num_frames": 269,
+      "task_description": "turn on the stove and put the moka pot on it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=128--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 2,
+      "episode_id": 128,
+      "success": true,
+      "num_frames": 307,
+      "task_description": "turn on the stove and put the moka pot on it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=135--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 2,
+      "episode_id": 135,
+      "success": true,
+      "num_frames": 238,
+      "task_description": "turn on the stove and put the moka pot on it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=142--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 2,
+      "episode_id": 142,
+      "success": true,
+      "num_frames": 248,
+      "task_description": "turn on the stove and put the moka pot on it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=149--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 2,
+      "episode_id": 149,
+      "success": true,
+      "num_frames": 286,
+      "task_description": "turn on the stove and put the moka pot on it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=156--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 3,
+      "episode_id": 156,
+      "success": true,
+      "num_frames": 237,
+      "task_description": "put the black bowl in the bottom drawer of the cabinet and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=163--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 3,
+      "episode_id": 163,
+      "success": true,
+      "num_frames": 229,
+      "task_description": "put the black bowl in the bottom drawer of the cabinet and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=170--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 3,
+      "episode_id": 170,
+      "success": true,
+      "num_frames": 263,
+      "task_description": "put the black bowl in the bottom drawer of the cabinet and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=177--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 3,
+      "episode_id": 177,
+      "success": false,
+      "num_frames": 230,
+      "task_description": "put the black bowl in the bottom drawer of the cabinet and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=184--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 3,
+      "episode_id": 184,
+      "success": false,
+      "num_frames": 255,
+      "task_description": "put the black bowl in the bottom drawer of the cabinet and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=191--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 3,
+      "episode_id": 191,
+      "success": true,
+      "num_frames": 242,
+      "task_description": "put the black bowl in the bottom drawer of the cabinet and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=198--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 3,
+      "episode_id": 198,
+      "success": false,
+      "num_frames": 306,
+      "task_description": "put the black bowl in the bottom drawer of the cabinet and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=205--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 4,
+      "episode_id": 205,
+      "success": true,
+      "num_frames": 279,
+      "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=212--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 4,
+      "episode_id": 212,
+      "success": true,
+      "num_frames": 277,
+      "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=219--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 4,
+      "episode_id": 219,
+      "success": true,
+      "num_frames": 266,
+      "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=226--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 4,
+      "episode_id": 226,
+      "success": false,
+      "num_frames": 277,
+      "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=233--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 4,
+      "episode_id": 233,
+      "success": true,
+      "num_frames": 237,
+      "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=240--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 4,
+      "episode_id": 240,
+      "success": true,
+      "num_frames": 266,
+      "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=247--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 4,
+      "episode_id": 247,
+      "success": false,
+      "num_frames": 232,
+      "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=254--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 5,
+      "episode_id": 254,
+      "success": false,
+      "num_frames": 185,
+      "task_description": "pick up the book and place it in the back compartment of the caddy"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=261--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 5,
+      "episode_id": 261,
+      "success": true,
+      "num_frames": 176,
+      "task_description": "pick up the book and place it in the back compartment of the caddy"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=268--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 5,
+      "episode_id": 268,
+      "success": true,
+      "num_frames": 167,
+      "task_description": "pick up the book and place it in the back compartment of the caddy"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=275--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 5,
+      "episode_id": 275,
+      "success": false,
+      "num_frames": 172,
+      "task_description": "pick up the book and place it in the back compartment of the caddy"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=282--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 5,
+      "episode_id": 282,
+      "success": false,
+      "num_frames": 194,
+      "task_description": "pick up the book and place it in the back compartment of the caddy"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=289--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 5,
+      "episode_id": 289,
+      "success": true,
+      "num_frames": 173,
+      "task_description": "pick up the book and place it in the back compartment of the caddy"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=296--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 5,
+      "episode_id": 296,
+      "success": true,
+      "num_frames": 196,
+      "task_description": "pick up the book and place it in the back compartment of the caddy"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=303--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 6,
+      "episode_id": 303,
+      "success": true,
+      "num_frames": 253,
+      "task_description": "put the white mug on the plate and put the chocolate pudding to the right of the plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=310--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 6,
+      "episode_id": 310,
+      "success": true,
+      "num_frames": 218,
+      "task_description": "put the white mug on the plate and put the chocolate pudding to the right of the plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=317--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 6,
+      "episode_id": 317,
+      "success": true,
+      "num_frames": 284,
+      "task_description": "put the white mug on the plate and put the chocolate pudding to the right of the plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=324--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 6,
+      "episode_id": 324,
+      "success": true,
+      "num_frames": 220,
+      "task_description": "put the white mug on the plate and put the chocolate pudding to the right of the plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=331--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 6,
+      "episode_id": 331,
+      "success": false,
+      "num_frames": 276,
+      "task_description": "put the white mug on the plate and put the chocolate pudding to the right of the plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=338--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 6,
+      "episode_id": 338,
+      "success": true,
+      "num_frames": 264,
+      "task_description": "put the white mug on the plate and put the chocolate pudding to the right of the plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=345--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 6,
+      "episode_id": 345,
+      "success": false,
+      "num_frames": 251,
+      "task_description": "put the white mug on the plate and put the chocolate pudding to the right of the plate"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=352--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 7,
+      "episode_id": 352,
+      "success": true,
+      "num_frames": 290,
+      "task_description": "put both the alphabet soup and the cream cheese box in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=359--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 7,
+      "episode_id": 359,
+      "success": true,
+      "num_frames": 274,
+      "task_description": "put both the alphabet soup and the cream cheese box in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=366--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 7,
+      "episode_id": 366,
+      "success": true,
+      "num_frames": 236,
+      "task_description": "put both the alphabet soup and the cream cheese box in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=373--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 7,
+      "episode_id": 373,
+      "success": true,
+      "num_frames": 267,
+      "task_description": "put both the alphabet soup and the cream cheese box in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=380--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 7,
+      "episode_id": 380,
+      "success": true,
+      "num_frames": 244,
+      "task_description": "put both the alphabet soup and the cream cheese box in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=387--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 7,
+      "episode_id": 387,
+      "success": true,
+      "num_frames": 290,
+      "task_description": "put both the alphabet soup and the cream cheese box in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=394--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 7,
+      "episode_id": 394,
+      "success": true,
+      "num_frames": 255,
+      "task_description": "put both the alphabet soup and the cream cheese box in the basket"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=401--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 401,
+      "success": true,
+      "num_frames": 457,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=408--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 408,
+      "success": true,
+      "num_frames": 365,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=415--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 415,
+      "success": true,
+      "num_frames": 385,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=422--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 422,
+      "success": true,
+      "num_frames": 457,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=429--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 429,
+      "success": true,
+      "num_frames": 505,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=436--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 436,
+      "success": false,
+      "num_frames": 477,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=443--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 443,
+      "success": true,
+      "num_frames": 378,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=450--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 450,
+      "success": false,
+      "num_frames": 351,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=457--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 9,
+      "episode_id": 457,
+      "success": false,
+      "num_frames": 317,
+      "task_description": "put the yellow and white mug in the microwave and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=464--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 9,
+      "episode_id": 464,
+      "success": false,
+      "num_frames": 310,
+      "task_description": "put the yellow and white mug in the microwave and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=471--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 9,
+      "episode_id": 471,
+      "success": true,
+      "num_frames": 286,
+      "task_description": "put the yellow and white mug in the microwave and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=478--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 9,
+      "episode_id": 478,
+      "success": true,
+      "num_frames": 373,
+      "task_description": "put the yellow and white mug in the microwave and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=485--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 9,
+      "episode_id": 485,
+      "success": false,
+      "num_frames": 395,
+      "task_description": "put the yellow and white mug in the microwave and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=492--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 9,
+      "episode_id": 492,
+      "success": false,
+      "num_frames": 353,
+      "task_description": "put the yellow and white mug in the microwave and close it"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=499--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 9,
+      "episode_id": 499,
+      "success": true,
+      "num_frames": 267,
+      "task_description": "put the yellow and white mug in the microwave and close it"
+    }
+  ],
+  "pending_target_frames": 19673,
+  "worker_launched": true,
+  "worker": {
+    "ready": true,
+    "rank": 0,
+    "worker_pid": 2900368,
+    "worker_python_executable": "/private/Projects/RLinf/.venv/bin/python",
+    "worker_python_prefix": "/private/Projects/RLinf/.venv",
+    "worker_python_version": "3.11.14",
+    "worker_cuda_visible_devices": "1",
+    "initialized_at": 1786418581.9460018,
+    "runtime": {
+      "ready": true,
+      "pid": 2902323,
+      "parent_pid": 2900368,
+      "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+      "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+      "python_version": "3.10.14",
+      "torch_version": "2.7.0+cu128",
+      "cuda_version": "12.8",
+      "cuda_visible_devices": "1",
+      "cuda_available": true,
+      "cuda_device_count": 1,
+      "cuda_device_name": "NVIDIA L20",
+      "cuda_memory_allocated_bytes": 4246149120,
+      "parameter_count": 1956413440,
+      "load_seconds": 25.42785309255123,
+      "available_tasks": 40,
+      "assets": {
+        "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+        "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+        "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+        "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+      },
+      "transport": "unix-socket/pickle-v4"
+    }
+  },
+  "shutdown": {
+    "shutdown": true,
+    "was_ready": true,
+    "pid": 2902323
+  },
+  "results": [
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=10--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 225,
+      "completed_before": 5,
+      "completed_after": 230,
+      "target_frames": 230,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=10--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 130.7473448291421,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=10--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 230,
+        "completed_frames": 230,
+        "value_min": 0.11778506636619568,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=17--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 274,
+      "completed_before": 0,
+      "completed_after": 274,
+      "target_frames": 274,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=17--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 159.0769322887063,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=17--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 274,
+        "completed_frames": 274,
+        "value_min": 0.07682934403419495,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=23--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 278,
+      "completed_before": 0,
+      "completed_after": 278,
+      "target_frames": 278,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=23--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 162.75881848856807,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=23--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 278,
+        "completed_frames": 278,
+        "value_min": 0.02919068932533264,
+        "value_max": 0.5442600846290588
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=3--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 255,
+      "completed_before": 0,
+      "completed_after": 255,
+      "target_frames": 255,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=3--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 147.9012699201703,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=3--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 255,
+        "completed_frames": 255,
+        "value_min": 0.09127122163772583,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=36--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 276,
+      "completed_before": 0,
+      "completed_after": 276,
+      "target_frames": 276,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=36--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 160.22729230299592,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=36--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 276,
+        "completed_frames": 276,
+        "value_min": 0.07266628742218018,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=42--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 292,
+      "completed_before": 0,
+      "completed_after": 292,
+      "target_frames": 292,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=42--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 169.2699057906866,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=42--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 292,
+        "completed_frames": 292,
+        "value_min": 0.04567331075668335,
+        "value_max": 0.616764485836029
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=49--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 275,
+      "completed_before": 0,
+      "completed_after": 275,
+      "target_frames": 275,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=49--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 159.54264860972762,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=49--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 275,
+        "completed_frames": 275,
+        "value_min": 0.07462194561958313,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=100--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 254,
+      "completed_before": 0,
+      "completed_after": 254,
+      "target_frames": 254,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=100--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 147.5915338844061,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=100--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 254,
+        "completed_frames": 254,
+        "value_min": 0.09339842200279236,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=57--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 303,
+      "completed_before": 0,
+      "completed_after": 303,
+      "target_frames": 303,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=57--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 175.24403342977166,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=57--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 303,
+        "completed_frames": 303,
+        "value_min": 0.05735671520233154,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=64--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 272,
+      "completed_before": 0,
+      "completed_after": 272,
+      "target_frames": 272,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=64--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 157.6188284046948,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=64--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 272,
+        "completed_frames": 272,
+        "value_min": 0.07885882258415222,
+        "value_max": 0.9999567270278931
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=71--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 271,
+      "completed_before": 0,
+      "completed_after": 271,
+      "target_frames": 271,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=71--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 157.10658070072532,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=71--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 271,
+        "completed_frames": 271,
+        "value_min": 0.07769113779067993,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=78--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 257,
+      "completed_before": 0,
+      "completed_after": 257,
+      "target_frames": 257,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=78--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 148.91991563886404,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=78--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 257,
+        "completed_frames": 257,
+        "value_min": 0.08885446190834045,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=85--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 278,
+      "completed_before": 0,
+      "completed_after": 278,
+      "target_frames": 278,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=85--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 161.45340602472425,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=85--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 278,
+        "completed_frames": 278,
+        "value_min": 0.0720418393611908,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=92--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 247,
+      "completed_before": 0,
+      "completed_after": 247,
+      "target_frames": 247,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=92--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 143.3166087269783,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=92--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 247,
+        "completed_frames": 247,
+        "value_min": 0.09979745745658875,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=99--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 243,
+      "completed_before": 0,
+      "completed_after": 243,
+      "target_frames": 243,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=99--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 140.61655140668154,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=1--ep=99--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 243,
+        "completed_frames": 243,
+        "value_min": 0.10312217473983765,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=107--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 301,
+      "completed_before": 0,
+      "completed_after": 301,
+      "target_frames": 301,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=107--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 174.79019782319665,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=107--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 301,
+        "completed_frames": 301,
+        "value_min": 0.05775955319404602,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=114--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 218,
+      "completed_before": 0,
+      "completed_after": 218,
+      "target_frames": 218,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=114--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 126.63381177932024,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=114--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 218,
+        "completed_frames": 218,
+        "value_min": 0.08004939556121826,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=121--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 269,
+      "completed_before": 0,
+      "completed_after": 269,
+      "target_frames": 269,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=121--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 155.960057169199,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=121--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 269,
+        "completed_frames": 269,
+        "value_min": 0.08181336522102356,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=128--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 307,
+      "completed_before": 0,
+      "completed_after": 307,
+      "target_frames": 307,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=128--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 177.77109000086784,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=128--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 307,
+        "completed_frames": 307,
+        "value_min": 0.055221885442733765,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=135--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 238,
+      "completed_before": 0,
+      "completed_after": 238,
+      "target_frames": 238,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=135--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 137.8194129988551,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=135--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 238,
+        "completed_frames": 238,
+        "value_min": 0.11091715097427368,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=142--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 248,
+      "completed_before": 0,
+      "completed_after": 248,
+      "target_frames": 248,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=142--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 143.27186734974384,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=142--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 248,
+        "completed_frames": 248,
+        "value_min": 0.10159653425216675,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=149--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 286,
+      "completed_before": 0,
+      "completed_after": 286,
+      "target_frames": 286,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=149--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 165.4227475002408,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=2--ep=149--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 286,
+        "completed_frames": 286,
+        "value_min": 0.06619638204574585,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=156--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 237,
+      "completed_before": 0,
+      "completed_after": 237,
+      "target_frames": 237,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=156--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 136.94923347234726,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=156--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 237,
+        "completed_frames": 237,
+        "value_min": 0.11010870337486267,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=163--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 229,
+      "completed_before": 0,
+      "completed_after": 229,
+      "target_frames": 229,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=163--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 132.74143892899156,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=163--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 229,
+        "completed_frames": 229,
+        "value_min": 0.11710047721862793,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=170--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 263,
+      "completed_before": 0,
+      "completed_after": 263,
+      "target_frames": 263,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=170--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 152.3474188260734,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=170--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 263,
+        "completed_frames": 263,
+        "value_min": 0.0860857367515564,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=177--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 230,
+      "completed_before": 0,
+      "completed_after": 230,
+      "target_frames": 230,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=177--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 132.95076673850417,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=177--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 230,
+        "completed_frames": 230,
+        "value_min": 0.10408294200897217,
+        "value_max": 0.9986898899078369
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=184--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 255,
+      "completed_before": 0,
+      "completed_after": 255,
+      "target_frames": 255,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=184--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 147.65508083999157,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=184--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 255,
+        "completed_frames": 255,
+        "value_min": 0.11450117826461792,
+        "value_max": 0.9977300763130188
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=191--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 242,
+      "completed_before": 0,
+      "completed_after": 242,
+      "target_frames": 242,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=191--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 140.64066007733345,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=191--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 242,
+        "completed_frames": 242,
+        "value_min": 0.10493013262748718,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=198--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 306,
+      "completed_before": 0,
+      "completed_after": 306,
+      "target_frames": 306,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=198--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 176.8171643577516,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=3--ep=198--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 306,
+        "completed_frames": 306,
+        "value_min": 0.09620064496994019,
+        "value_max": 0.9159530401229858
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=205--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 279,
+      "completed_before": 0,
+      "completed_after": 279,
+      "target_frames": 279,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=205--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 161.97221795469522,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=205--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 279,
+        "completed_frames": 279,
+        "value_min": 0.07349103689193726,
+        "value_max": 0.999907374382019
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=212--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 277,
+      "completed_before": 0,
+      "completed_after": 277,
+      "target_frames": 277,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=212--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 160.25580617040396,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=212--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 277,
+        "completed_frames": 277,
+        "value_min": 0.07296246290206909,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=219--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 266,
+      "completed_before": 0,
+      "completed_after": 266,
+      "target_frames": 266,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=219--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 153.87217938899994,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=219--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 266,
+        "completed_frames": 266,
+        "value_min": 0.08228212594985962,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=226--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 277,
+      "completed_before": 0,
+      "completed_after": 277,
+      "target_frames": 277,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=226--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 160.38417414203286,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=226--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 277,
+        "completed_frames": 277,
+        "value_min": 0.07283440232276917,
+        "value_max": 0.999733030796051
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=233--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 237,
+      "completed_before": 0,
+      "completed_after": 237,
+      "target_frames": 237,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=233--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 137.25107856094837,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=233--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 237,
+        "completed_frames": 237,
+        "value_min": 0.11139029264450073,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=240--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 266,
+      "completed_before": 0,
+      "completed_after": 266,
+      "target_frames": 266,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=240--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 153.97687127441168,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=240--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 266,
+        "completed_frames": 266,
+        "value_min": 0.08304578065872192,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=247--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 232,
+      "completed_before": 0,
+      "completed_after": 232,
+      "target_frames": 232,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=247--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 134.25731287524104,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=4--ep=247--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 232,
+        "completed_frames": 232,
+        "value_min": 0.0987960696220398,
+        "value_max": 0.9994646906852722
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=254--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 185,
+      "completed_before": 0,
+      "completed_after": 185,
+      "target_frames": 185,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=254--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 107.40910145267844,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=254--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 185,
+        "completed_frames": 185,
+        "value_min": 0.11949214339256287,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=261--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 176,
+      "completed_before": 0,
+      "completed_after": 176,
+      "target_frames": 176,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=261--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 101.622568577528,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=261--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 176,
+        "completed_frames": 176,
+        "value_min": 0.20276546478271484,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=268--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 167,
+      "completed_before": 0,
+      "completed_after": 167,
+      "target_frames": 167,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=268--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 96.84278865903616,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=268--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 167,
+        "completed_frames": 167,
+        "value_min": 0.22267699241638184,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=275--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 172,
+      "completed_before": 0,
+      "completed_after": 172,
+      "target_frames": 172,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=275--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 99.60130780562758,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=275--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 172,
+        "completed_frames": 172,
+        "value_min": 0.19277197122573853,
+        "value_max": 0.948716938495636
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=282--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 194,
+      "completed_before": 0,
+      "completed_after": 194,
+      "target_frames": 194,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=282--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 112.56274100020528,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=282--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 194,
+        "completed_frames": 194,
+        "value_min": 0.17299970984458923,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=289--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 173,
+      "completed_before": 0,
+      "completed_after": 173,
+      "target_frames": 173,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=289--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 100.64485342428088,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=289--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 173,
+        "completed_frames": 173,
+        "value_min": 0.21206486225128174,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=296--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 196,
+      "completed_before": 0,
+      "completed_after": 196,
+      "target_frames": 196,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=296--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 113.8796983063221,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=5--ep=296--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 196,
+        "completed_frames": 196,
+        "value_min": 0.168494313955307,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=303--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 253,
+      "completed_before": 0,
+      "completed_after": 253,
+      "target_frames": 253,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=303--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 146.49973998963833,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=303--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 253,
+        "completed_frames": 253,
+        "value_min": 0.09338441491127014,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=310--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 218,
+      "completed_before": 0,
+      "completed_after": 218,
+      "target_frames": 218,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=310--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 126.3801883906126,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=310--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 218,
+        "completed_frames": 218,
+        "value_min": 0.13402855396270752,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=317--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 284,
+      "completed_before": 0,
+      "completed_after": 284,
+      "target_frames": 284,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=317--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 164.1687416471541,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=317--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 284,
+        "completed_frames": 284,
+        "value_min": 0.07162672281265259,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=324--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 220,
+      "completed_before": 0,
+      "completed_after": 220,
+      "target_frames": 220,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=324--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 127.1755218282342,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=324--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 220,
+        "completed_frames": 220,
+        "value_min": 0.13263976573944092,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=331--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 276,
+      "completed_before": 0,
+      "completed_after": 276,
+      "target_frames": 276,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=331--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 159.8562616929412,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=331--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 276,
+        "completed_frames": 276,
+        "value_min": 0.08108457922935486,
+        "value_max": 0.9376139640808105
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=338--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 264,
+      "completed_before": 0,
+      "completed_after": 264,
+      "target_frames": 264,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=338--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 152.73281050100923,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=338--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 264,
+        "completed_frames": 264,
+        "value_min": 0.0838300883769989,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=345--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 251,
+      "completed_before": 0,
+      "completed_after": 251,
+      "target_frames": 251,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=345--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 145.48728951439261,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=6--ep=345--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 251,
+        "completed_frames": 251,
+        "value_min": 0.06698581576347351,
+        "value_max": 0.7105640769004822
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=352--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 290,
+      "completed_before": 0,
+      "completed_after": 290,
+      "target_frames": 290,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=352--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 168.05977788567543,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=352--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 290,
+        "completed_frames": 290,
+        "value_min": 0.06510856747627258,
+        "value_max": 0.9999935626983643
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=359--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 274,
+      "completed_before": 0,
+      "completed_after": 274,
+      "target_frames": 274,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=359--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 158.90579199045897,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=359--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 274,
+        "completed_frames": 274,
+        "value_min": 0.07651636004447937,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=366--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 236,
+      "completed_before": 0,
+      "completed_after": 236,
+      "target_frames": 236,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=366--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 136.71488200500607,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=366--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 236,
+        "completed_frames": 236,
+        "value_min": 0.10996642708778381,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=373--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 267,
+      "completed_before": 0,
+      "completed_after": 267,
+      "target_frames": 267,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=373--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 154.49075774475932,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=373--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 267,
+        "completed_frames": 267,
+        "value_min": 0.08285865187644958,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=380--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 244,
+      "completed_before": 0,
+      "completed_after": 244,
+      "target_frames": 244,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=380--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 141.45981282368302,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=380--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 244,
+        "completed_frames": 244,
+        "value_min": 0.09833294153213501,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=387--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 290,
+      "completed_before": 0,
+      "completed_after": 290,
+      "target_frames": 290,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=387--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 167.8503687866032,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=387--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 290,
+        "completed_frames": 290,
+        "value_min": 0.06481662392616272,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=394--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 255,
+      "completed_before": 0,
+      "completed_after": 255,
+      "target_frames": 255,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=394--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 147.38994584977627,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=7--ep=394--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 255,
+        "completed_frames": 255,
+        "value_min": 0.09217312932014465,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=401--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 457,
+      "completed_before": 0,
+      "completed_after": 457,
+      "target_frames": 457,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=401--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 266.40205190330744,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=401--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 457,
+        "completed_frames": 457,
+        "value_min": 0.013198286294937134,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=408--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 365,
+      "completed_before": 0,
+      "completed_after": 365,
+      "target_frames": 365,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=408--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 211.06501046568155,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=408--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 365,
+        "completed_frames": 365,
+        "value_min": 0.029509663581848145,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=415--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 385,
+      "completed_before": 0,
+      "completed_after": 385,
+      "target_frames": 385,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=415--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 222.72193305566907,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=415--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 385,
+        "completed_frames": 385,
+        "value_min": 0.02289995551109314,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=422--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 457,
+      "completed_before": 0,
+      "completed_after": 457,
+      "target_frames": 457,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=422--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 264.7483506463468,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=422--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 457,
+        "completed_frames": 457,
+        "value_min": 0.012398868799209595,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=429--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 505,
+      "completed_before": 0,
+      "completed_after": 505,
+      "target_frames": 505,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=429--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 294.12698462605476,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=429--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 505,
+        "completed_frames": 505,
+        "value_min": 0.0071176886558532715,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=436--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 477,
+      "completed_before": 0,
+      "completed_after": 477,
+      "target_frames": 477,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=436--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 276.0368387363851,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=436--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 477,
+        "completed_frames": 477,
+        "value_min": 0.009976178407669067,
+        "value_max": 0.9986222982406616
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=443--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 378,
+      "completed_before": 0,
+      "completed_after": 378,
+      "target_frames": 378,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=443--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 220.91093427315354,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=443--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 378,
+        "completed_frames": 378,
+        "value_min": 0.02480781078338623,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=450--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 0,
+      "completed_before": 351,
+      "completed_after": 351,
+      "target_frames": 351
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=457--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 317,
+      "completed_before": 0,
+      "completed_after": 317,
+      "target_frames": 317,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=457--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 183.32558837160468,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=457--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 317,
+        "completed_frames": 317,
+        "value_min": 0.042740434408187866,
+        "value_max": 0.9951493740081787
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=464--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 310,
+      "completed_before": 0,
+      "completed_after": 310,
+      "target_frames": 310,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=464--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 179.90319683030248,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=464--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 310,
+        "completed_frames": 310,
+        "value_min": 0.05498388409614563,
+        "value_max": 0.9984562397003174
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=471--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 286,
+      "completed_before": 0,
+      "completed_after": 286,
+      "target_frames": 286,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=471--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 165.51776802167296,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=471--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 286,
+        "completed_frames": 286,
+        "value_min": 0.06830412149429321,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=478--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 373,
+      "completed_before": 0,
+      "completed_after": 373,
+      "target_frames": 373,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=478--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 215.88132324069738,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=478--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 373,
+        "completed_frames": 373,
+        "value_min": 0.028603553771972656,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=485--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 395,
+      "completed_before": 0,
+      "completed_after": 395,
+      "target_frames": 395,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=485--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 232.27868981659412,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=485--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 395,
+        "completed_frames": 395,
+        "value_min": 0.07255905866622925,
+        "value_max": 0.9127656817436218
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=492--success=False--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 353,
+      "completed_before": 0,
+      "completed_after": 353,
+      "target_frames": 353,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=492--success=False--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 204.24275491014123,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=492--success=False--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 353,
+        "completed_frames": 353,
+        "value_min": 0.04080083966255188,
+        "value_max": 1.0
+      }
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=499--success=True--regen_demo.hdf5",
+      "status": "complete",
+      "generated_frames": 267,
+      "completed_before": 0,
+      "completed_after": 267,
+      "target_frames": 267,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=499--success=True--regen_demo.cosmos-visual-value.hdf5",
+      "seconds": 154.2319118641317,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=9--ep=499--success=True--regen_demo.cosmos-visual-value.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 267,
+        "completed_frames": 267,
+        "value_min": 0.08325037360191345,
+        "value_max": 0.9999632835388184
+      }
+    }
+  ],
+  "wall_seconds": 11507.411333084106
+}

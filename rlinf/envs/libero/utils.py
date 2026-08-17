@@ -197,6 +197,59 @@ def build_interleaved_eval_reset_state_ids(
     return np.array(interleaved, dtype=np.int64)
 
 
+def limit_eval_trials_per_task(
+    trial_id_bins: list[int],
+    episodes_per_task: int | None,
+    selected_task_ids: list[int] | None = None,
+) -> list[int]:
+    """Return per-task evaluation trial counts after filtering and capping.
+
+    Args:
+        trial_id_bins: Number of available reset states for every task.
+        episodes_per_task: Exact number of trials requested for each selected
+            task, or ``None`` to use every available trial.
+        selected_task_ids: Tasks to include, or ``None`` to include all tasks.
+
+    Returns:
+        One count per task. Unselected tasks have a count of zero.
+
+    Raises:
+        ValueError: If the requested count is invalid or unavailable.
+    """
+    task_ids = (
+        list(range(len(trial_id_bins)))
+        if selected_task_ids is None
+        else list(selected_task_ids)
+    )
+    if episodes_per_task is not None:
+        if isinstance(episodes_per_task, bool) or not isinstance(
+            episodes_per_task, (int, np.integer)
+        ):
+            raise ValueError(
+                "episodes_per_task must be a positive integer or null, got "
+                f"{episodes_per_task!r}"
+            )
+        episodes_per_task = int(episodes_per_task)
+        if episodes_per_task <= 0:
+            raise ValueError(
+                "episodes_per_task must be a positive integer or null, got "
+                f"{episodes_per_task}"
+            )
+
+    limited_bins = [0] * len(trial_id_bins)
+    for task_id in task_ids:
+        available = int(trial_id_bins[task_id])
+        if episodes_per_task is not None and episodes_per_task > available:
+            raise ValueError(
+                f"LIBERO task {task_id} has only {available} reset states, "
+                f"but episodes_per_task={episodes_per_task} was requested"
+            )
+        limited_bins[task_id] = (
+            available if episodes_per_task is None else episodes_per_task
+        )
+    return limited_bins
+
+
 def distribute_reset_state_ids_round_robin(
     reset_state_ids: np.ndarray,
     total_num_processes: int,

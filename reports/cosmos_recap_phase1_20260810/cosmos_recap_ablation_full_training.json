@@ -1,0 +1,75 @@
+{
+  "schema_version": "rlinf.cosmos-recap-ablation-training.v1",
+  "status": "passed",
+  "generated_at": "2026-08-11T17:50:59+08:00",
+  "max_steps": 2000,
+  "save_steps": [500, 1000, 1500, 2000],
+  "runner": "SFTRunner",
+  "actor_worker": "FSDPCfgWorker",
+  "arms": {
+    "baseline": {
+      "status": "passed",
+      "final_step": 2000,
+      "final_loss": 0.0628,
+      "final_grad_norm": 0.563,
+      "final_learning_rate": 0.000025,
+      "conditional_ratio": 0.0,
+      "unconditional_ratio": 1.0,
+      "checkpoint": "results/cosmos_recap_ablation_full_20260811/baseline/baseline/checkpoints/global_step_2000/actor/model_state_dict/full_weights.pt",
+      "full_weights_bytes": 8531670996,
+      "dcp_shard_bytes": 11791790312,
+      "log": "logs/cfg_rl/ablation_full_20260811_run3/baseline.log"
+    },
+    "cosmos_only": {
+      "status": "passed",
+      "final_step": 2000,
+      "final_loss": 0.131,
+      "final_grad_norm": 1.28,
+      "final_learning_rate": 0.000025,
+      "conditional_ratio": 0.0,
+      "unconditional_ratio": 1.0,
+      "checkpoint": "results/cosmos_recap_ablation_full_20260811/cosmos_only/cosmos_only/checkpoints/global_step_2000/actor/model_state_dict/full_weights.pt",
+      "full_weights_bytes": 8531670996,
+      "dcp_shard_bytes": 11791790376,
+      "log": "logs/cfg_rl/ablation_full_20260811_run2/cosmos_only.log"
+    },
+    "recap_only": {
+      "status": "passed",
+      "final_step": 2000,
+      "final_loss": 0.0853,
+      "final_grad_norm": 0.716,
+      "final_learning_rate": 0.000025,
+      "conditional_ratio": 1.0,
+      "unconditional_ratio": 0.0,
+      "checkpoint": "results/cosmos_recap_ablation_full_20260811/recap_only/recap_only/checkpoints/global_step_2000/actor/model_state_dict/full_weights.pt",
+      "full_weights_bytes": 8531670996,
+      "dcp_shard_bytes": 11791790312,
+      "log": "logs/cfg_rl/ablation_full_20260811_run3/recap_only.log"
+    },
+    "cosmos_recap": {
+      "status": "passed",
+      "final_step": 2000,
+      "final_loss": 0.141,
+      "final_grad_norm": 1.15,
+      "final_learning_rate": 0.000025,
+      "conditional_ratio": 1.0,
+      "unconditional_ratio": 0.0,
+      "checkpoint": "results/cosmos_recap_ablation_full_20260811/cosmos_recap/cosmos_recap/checkpoints/global_step_2000/actor/model_state_dict/full_weights.pt",
+      "full_weights_bytes": 8531670996,
+      "dcp_shard_bytes": 11791790376,
+      "log": "logs/cfg_rl/ablation_full_20260811_run2/cosmos_recap.log"
+    }
+  },
+  "validation": {
+    "all_exit_codes_zero": true,
+    "all_final_checkpoints_present": true,
+    "all_checkpoint_sizes_equal": true,
+    "non_finite_metrics_found": false,
+    "tracebacks_found_in_successful_logs": false
+  },
+  "topology_note": {
+    "issue": "Baseline and RECAP-only initially exposed an FSDP parameter writeback shape mismatch because their module topology omitted the Cosmos projector.",
+    "resolution": "Only the two dedicated ablation configs instantiate the same projector topology with no Cosmos inputs and a zero projector learning rate. RLinf defaults are unchanged.",
+    "verification": "Both topology diagnostics completed five optimizer steps before the two arms completed the formal 2000-step runs."
+  }
+}

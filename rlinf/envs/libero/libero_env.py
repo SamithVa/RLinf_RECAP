@@ -32,6 +32,7 @@ from rlinf.envs.libero.utils import (
     get_libero_image,
     get_libero_type,
     get_libero_wrist_image,
+    limit_eval_trials_per_task,
     quat2axisangle,
     record_completed_episode_task_stats,
 )
@@ -149,7 +150,20 @@ class LiberoEnv(gym.Env):
 
     def _init_env(self):
         env_fns = self.get_env_fns()
-        self.env = ReconfigureSubprocEnv(env_fns)
+        self.env = ReconfigureSubprocEnv(
+            env_fns,
+            share_memory=bool(self.cfg.get("share_memory", False)),
+        )
+
+    def close(self) -> None:
+        """Close the vector environment and all LIBERO simulator subprocesses."""
+        vector_env = getattr(self, "env", None)
+        if vector_env is None:
+            return
+        try:
+            vector_env.close()
+        finally:
+            self.env = None
 
     def get_env_fns(self):
         env_fn_params = self.get_env_fn_params()
@@ -160,6 +174,11 @@ class LiberoEnv(gym.Env):
         for env_fn_param in env_fn_params:
 
             def env_fn(param=env_fn_param, _type_val=current_type_val):
+                # Shared-memory workers probe the observation space by creating
+                # this closure once in the parent before starting the child.
+                # Copy the parameter mapping so the seed remains available to
+                # the actual environment process.
+                param = dict(param)
                 os.environ["LIBERO_TYPE"] = _type_val
                 seed = param.pop("seed")
 
@@ -419,6 +438,7 @@ class LiberoEnv(gym.Env):
                     )
                 validated_tids.append(tid_int)
             validated_tids = sorted(set(validated_tids))
+            self._selected_task_ids = validated_tids
 
             self._valid_reset_state_ids = []
             for tid in validated_tids:
@@ -428,6 +448,7 @@ class LiberoEnv(gym.Env):
             self._valid_reset_state_ids = np.array(self._valid_reset_state_ids)
         else:
             self._valid_reset_state_ids = None
+            self._selected_task_ids = list(range(len(self.trial_id_bins)))
 
     def update_reset_state_ids(self):
         if self.is_eval or self.cfg.use_ordered_reset_state_ids:
@@ -459,12 +480,14 @@ class LiberoEnv(gym.Env):
 
     def get_reset_state_ids_all(self):
         if self.is_eval:
-            if self._valid_reset_state_ids is not None:
-                reset_state_ids = self._valid_reset_state_ids.copy()
-            else:
-                reset_state_ids = build_interleaved_eval_reset_state_ids(
-                    self.trial_id_bins, self.cumsum_trial_id_bins
-                )
+            eval_trial_id_bins = limit_eval_trials_per_task(
+                self.trial_id_bins,
+                self.cfg.get("episodes_per_task", None),
+                self._selected_task_ids,
+            )
+            reset_state_ids = build_interleaved_eval_reset_state_ids(
+                eval_trial_id_bins, self.cumsum_trial_id_bins
+            )
             return distribute_reset_state_ids_round_robin(
                 reset_state_ids, self.total_num_processes
             )
@@ -560,6 +583,12 @@ class LiberoEnv(gym.Env):
         self.fail_once = np.zeros(self.num_envs, dtype=bool)
         self.returns = np.zeros(self.num_envs)
         self.success_episode_len = np.zeros(self.num_envs, dtype=np.int32)
+        # A chunk can contain actions after one simulator has terminated.
+        # Those actions must be held until the chunk boundary reset; sending
+        # them to robosuite raises "executing action in terminated episode".
+        self._pending_done = np.zeros(self.num_envs, dtype=bool)
+        self._last_raw_terminations = np.zeros(self.num_envs, dtype=bool)
+        self._last_raw_truncations = np.zeros(self.num_envs, dtype=bool)
         self._task_success_stats: dict[int, dict[str, int]] = {}
         self._eval_seen_trials: set[tuple[int, int]] = set()
 
@@ -573,6 +602,9 @@ class LiberoEnv(gym.Env):
             self.returns[mask] = 0
             self.success_episode_len[mask] = 0
             self._elapsed_steps[env_idx] = 0
+            self._pending_done[env_idx] = False
+            self._last_raw_terminations[env_idx] = False
+            self._last_raw_truncations[env_idx] = False
         else:
             self.prev_step_reward[:] = 0
             self.success_once[:] = False
@@ -580,6 +612,9 @@ class LiberoEnv(gym.Env):
             self.returns[:] = 0.0
             self.success_episode_len[:] = 0
             self._elapsed_steps[:] = 0
+            self._pending_done[:] = False
+            self._last_raw_terminations[:] = False
+            self._last_raw_truncations[:] = False
 
     def _record_metrics(self, step_reward, terminations, infos):
         episode_info = {}
@@ -630,12 +665,11 @@ class LiberoEnv(gym.Env):
             list_of_dict_to_dict_of_list(images_and_states_list)
         )
 
-        full_image_tensor = torch.stack(
-            [value.clone() for value in images_and_states["full_image"]]
-        )
-        wrist_image_tensor = torch.stack(
-            [value.clone() for value in images_and_states["wrist_image"]]
-        )
+        # ``to_tensor`` already batches these image lists. The old per-image
+        # clone followed by a second stack copied every camera frame twice on
+        # every LIBERO timestep.
+        full_image_tensor = images_and_states["full_image"]
+        wrist_image_tensor = images_and_states["wrist_image"]
 
         states = images_and_states["state"]
 
@@ -726,28 +760,70 @@ class LiberoEnv(gym.Env):
         if isinstance(actions, torch.Tensor):
             actions = actions.detach().cpu().numpy()
 
-        self._elapsed_steps += 1
-        raw_obs, _reward, terminations, info_lists = self.env.step(actions)
-        self.current_raw_obs = raw_obs
-        infos = list_of_dict_to_dict_of_list(info_lists)
-        truncations = self.elapsed_steps >= self.cfg.max_episode_steps
-        obs = self._wrap_obs(raw_obs)
+        actions = np.asarray(actions)
+        env_indices = np.arange(self.num_envs)
+        active_indices = env_indices[~self._pending_done]
+        active_mask = np.zeros(self.num_envs, dtype=bool)
+        active_mask[active_indices] = True
 
-        step_reward = self._calc_step_reward(terminations)
+        # Do not step simulators that terminated earlier in this action chunk.
+        # We still return a full batch, using their last observation and zero
+        # reward, so rollout tensor shapes and ordering remain unchanged.
+        if len(active_indices) == self.num_envs:
+            raw_obs, _reward, terminations, info_lists = self.env.step(actions)
+            full_raw_obs = raw_obs
+            full_terminations = np.asarray(terminations, dtype=bool)
+            full_info_lists = list(info_lists)
+        elif len(active_indices) > 0:
+            active_obs, _reward, active_terminations, active_info_lists = self.env.step(
+                actions[active_indices], active_indices
+            )
+            full_raw_obs = list(self.current_raw_obs)
+            full_terminations = np.zeros(self.num_envs, dtype=bool)
+            full_info_lists = [{} for _ in env_indices]
+            for local_idx, env_idx in enumerate(active_indices):
+                full_raw_obs[env_idx] = active_obs[local_idx]
+                full_terminations[env_idx] = bool(active_terminations[local_idx])
+                full_info_lists[env_idx] = active_info_lists[local_idx]
+        else:
+            full_raw_obs = list(self.current_raw_obs)
+            full_terminations = np.zeros(self.num_envs, dtype=bool)
+            full_info_lists = [{} for _ in env_indices]
 
-        infos = self._record_metrics(step_reward, terminations, infos)
+        self._elapsed_steps[active_indices] += 1
+        self.current_raw_obs = full_raw_obs
+
+        if full_info_lists and any(full_info_lists):
+            info_keys = list(
+                dict.fromkeys(key for info in full_info_lists for key in info.keys())
+            )
+            infos = {
+                key: [info.get(key) for info in full_info_lists] for key in info_keys
+            }
+        else:
+            infos = {}
+
+        truncations = (self.elapsed_steps >= self.cfg.max_episode_steps) & active_mask
+        obs = self._wrap_obs(full_raw_obs)
+
+        step_reward = self._calc_step_reward(full_terminations)
+
+        infos = self._record_metrics(step_reward, full_terminations, infos)
+        raw_dones = full_terminations | truncations
+        self._last_raw_terminations = full_terminations.copy()
+        self._last_raw_truncations = truncations.copy()
+        self._pending_done |= raw_dones
         if self.ignore_terminations:
-            infos["episode"]["success_at_end"] = to_tensor(terminations)
-            terminations[:] = False
+            infos["episode"]["success_at_end"] = to_tensor(full_terminations)
+            full_terminations[:] = False
 
-        dones = terminations | truncations
         _auto_reset = auto_reset and self.auto_reset
-        if dones.any() and _auto_reset:
-            obs, infos, _ = self._handle_auto_reset(dones, obs, infos)
+        if raw_dones.any() and _auto_reset:
+            obs, infos, _ = self._handle_auto_reset(raw_dones, obs, infos)
         return (
             obs,
             to_tensor(step_reward),
-            to_tensor(terminations),
+            to_tensor(full_terminations),
             to_tensor(truncations),
             infos,
         )
@@ -771,8 +847,12 @@ class LiberoEnv(gym.Env):
             infos_list.append(infos)
 
             chunk_rewards.append(step_reward)
-            raw_chunk_terminations.append(terminations)
-            raw_chunk_truncations.append(truncations)
+            raw_chunk_terminations.append(
+                torch.from_numpy(self._last_raw_terminations.copy())
+            )
+            raw_chunk_truncations.append(
+                torch.from_numpy(self._last_raw_truncations.copy())
+            )
 
         chunk_rewards = torch.stack(chunk_rewards, dim=1)  # [num_envs, chunk_steps]
         raw_chunk_terminations = torch.stack(
@@ -829,6 +909,14 @@ class LiberoEnv(gym.Env):
         final_obs = copy.deepcopy(_final_obs)
         env_idx = np.arange(0, self.num_envs)[dones]
         final_info = copy.deepcopy(infos)
+
+        # Preserve the task identity that belongs to the completed episode.
+        # Auto-reset may replace ``self.task_ids`` immediately below, so these
+        # fields must be copied before assigning new reset IDs.
+        episode_info = final_info.get("episode")
+        if episode_info is not None:
+            episode_info["task_id"] = to_tensor(self.task_ids.copy())
+            episode_info["trial_id"] = to_tensor(self.trial_ids.copy())
 
         count_mask = record_completed_episode_task_stats(
             env_idx,

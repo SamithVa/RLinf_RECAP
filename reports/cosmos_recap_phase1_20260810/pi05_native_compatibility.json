@@ -1,0 +1,17 @@
+{
+  "status": "compatible",
+  "checkpoint": "/private/data/models/samithva/pi05_true_base_starvla",
+  "checkpoint_format": "starvla_pi05",
+  "checkpoint_variant": "fp32",
+  "openpi_config": "pi05_libero",
+  "torch_version": "2.6.0+cu124",
+  "transformers_version": "4.53.2",
+  "compatibility": {
+    "model_keys": 813,
+    "checkpoint_keys": 813,
+    "matched_keys": 813,
+    "missing_keys": [],
+    "unexpected_keys": [],
+    "shape_mismatches": []
+  }
+}

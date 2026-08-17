@@ -1,0 +1,44 @@
+{
+  "schema_version": "rlinf.cosmos-recap-rollout-inventory.v1",
+  "status": "passed",
+  "generated_on": "2026-08-11",
+  "dataset": "/private/data/datasets/LIBERO-Cosmos-Policy",
+  "dataset_fingerprint": "70e873fbf717a065c0daaa49c2be816f08ec643b011cb328795f89dbd5c4dbae",
+  "suite": "libero_10",
+  "totals": {
+    "tasks": 10,
+    "episodes": 500,
+    "frames": 137752,
+    "success_episodes": 376,
+    "failure_episodes": 124
+  },
+  "tasks": [
+    {"task_id": 0, "episodes": 50, "frames": 14678, "success": 38, "failure": 12},
+    {"task_id": 1, "episodes": 50, "frames": 12962, "success": 46, "failure": 4},
+    {"task_id": 2, "episodes": 50, "frames": 13263, "success": 39, "failure": 11},
+    {"task_id": 3, "episodes": 50, "frames": 12359, "success": 30, "failure": 20},
+    {"task_id": 4, "episodes": 50, "frames": 12892, "success": 37, "failure": 13},
+    {"task_id": 5, "episodes": 50, "frames": 9434, "success": 36, "failure": 14},
+    {"task_id": 6, "episodes": 50, "frames": 12735, "success": 39, "failure": 11},
+    {"task_id": 7, "episodes": 50, "frames": 13434, "success": 45, "failure": 5},
+    {"task_id": 8, "episodes": 50, "frames": 20775, "success": 31, "failure": 19},
+    {"task_id": 9, "episodes": 50, "frames": 15220, "success": 35, "failure": 15}
+  ],
+  "shards": [
+    {"shard_index": 0, "gpu_rank": 0, "episodes": 72, "frames": 20157},
+    {"shard_index": 1, "gpu_rank": 1, "episodes": 72, "frames": 20029},
+    {"shard_index": 2, "gpu_rank": 2, "episodes": 72, "frames": 19641},
+    {"shard_index": 3, "gpu_rank": 3, "episodes": 71, "frames": 18957},
+    {"shard_index": 4, "gpu_rank": 4, "episodes": 71, "frames": 19590},
+    {"shard_index": 5, "gpu_rank": 5, "episodes": 71, "frames": 19881},
+    {"shard_index": 6, "gpu_rank": 6, "episodes": 71, "frames": 19497}
+  ],
+  "full_run_start": {
+    "already_completed_frames": 727,
+    "pending_frames": 137025,
+    "batch_size": 8,
+    "num_denoising_steps": 5,
+    "continue_on_error": true,
+    "resumable": true
+  }
+}

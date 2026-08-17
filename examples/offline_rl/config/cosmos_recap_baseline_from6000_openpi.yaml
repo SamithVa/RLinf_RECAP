@@ -1,0 +1,27 @@
+# Baseline arm initialized from the completed PI0.5 LIBERO few-shot model.
+
+defaults:
+  - cosmos_recap_baseline_openpi
+  - _self_
+
+runner:
+  logger:
+    experiment_name: cosmos_recap_baseline_from6000_openpi
+
+cluster:
+  component_placement:
+    actor: 0-6
+
+actor:
+  global_batch_size: 28
+  model:
+    model_path: ${oc.env:PI05_FEWSHOT_BASELINE_DIR,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000}
+    openpi_data:
+      norm_stats_path: ${actor.model.model_path}/physical-intelligence/libero/norm_stats.json
+    openpi:
+      checkpoint_format: native
+      checkpoint_variant: fp32
+
+data:
+  # Avoid /dev/shm exhaustion from one DataLoader worker per FSDP rank.
+  num_workers: 0

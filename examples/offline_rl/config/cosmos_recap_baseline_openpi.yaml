@@ -1,0 +1,46 @@
+# PI0.5 component-controlled baseline for the Cosmos/RECAP ablation matrix.
+#
+# This arm uses the same train-split rollout frames as the other three arms,
+# but disables both Cosmos prefix tokens and RECAP prompt routing. The RECAP
+# sidecar is still checked by the shared dataset loader for source identity and
+# split provenance; unconditional_prob=1 makes every sample use the base prompt.
+
+defaults:
+  - cosmos_recap_cfg_openpi
+  - _self_
+
+runner:
+  logger:
+    experiment_name: cosmos_recap_baseline_openpi
+
+data:
+  train_data_paths:
+    - dataset_path: ${oc.env:REPO_PATH}/datasets/LIBERO-Cosmos-Policy
+      type: cosmos_recap
+      cache_dir: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/rollout_cache_v1
+      advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/advantages
+      suite: libero_10
+      outcome: all
+      episode_split: train
+      include_cosmos: false
+      verify_cache_sha256: true
+      max_open_files: 8
+      max_episodes: 0
+      weight: 1.0
+
+actor:
+  model:
+    openpi:
+      cfgrl_guidance_scale: 0.0
+      unconditional_prob: 1.0
+      guidance_type: no_guide
+      positive_only_conditional: true
+      starvla_routing_compat: true
+      # Keep the model topology identical across all four arms. This projector
+      # is dormant because the dataset provides no Cosmos inputs and its LR is
+      # zero, so the baseline policy output remains Cosmos-free.
+      cosmos_conditioning_enabled: true
+      cosmos_dropout_prob: 0.0
+
+  optim:
+    cosmos_prefix_projector_lr: 0.0

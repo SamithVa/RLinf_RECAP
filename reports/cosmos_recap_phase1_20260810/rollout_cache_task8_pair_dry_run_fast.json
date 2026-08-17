@@ -1,0 +1,89 @@
+{
+  "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+  "status": "passed",
+  "dataset": "/private/data/datasets/LIBERO-Cosmos-Policy",
+  "dataset_fingerprint": "70e873fbf717a065c0daaa49c2be816f08ec643b011cb328795f89dbd5c4dbae",
+  "arguments": {
+    "dataset": "/private/data/datasets/LIBERO-Cosmos-Policy",
+    "output_dir": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1",
+    "policy_dir": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B",
+    "base_model_dir": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World",
+    "cosmos_python": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+    "suite": "libero_10",
+    "outcome": "all",
+    "task_id": [
+      "8"
+    ],
+    "episode_id": [
+      "445",
+      "450"
+    ],
+    "source_name": null,
+    "num_shards": 1,
+    "shard_index": 0,
+    "max_episodes": 0,
+    "max_frames_per_episode": 5,
+    "batch_size": 2,
+    "seed": 195,
+    "num_denoising_steps": 5,
+    "gpu_rank": 0,
+    "compression": "lzf",
+    "overwrite": false,
+    "continue_on_error": false,
+    "dry_run": true,
+    "manifest": "reports/cosmos_recap_phase1_20260810/rollout_cache_task8_pair_dry_run_fast.json"
+  },
+  "episodes": [
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=445--success=True--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 445,
+      "success": true,
+      "num_frames": 341,
+      "task_description": "put both moka pots on the stove"
+    },
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=450--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 8,
+      "episode_id": 450,
+      "success": false,
+      "num_frames": 351,
+      "task_description": "put both moka pots on the stove"
+    }
+  ],
+  "pending_target_frames": 10,
+  "worker_launched": false,
+  "worker": null,
+  "shutdown": null,
+  "results": [
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=445--success=True--regen_demo.hdf5",
+      "status": "dry-run",
+      "pending_frames": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "completed_before": 0,
+      "target_frames": 5
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=450--success=False--regen_demo.hdf5",
+      "status": "dry-run",
+      "pending_frames": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "completed_before": 0,
+      "target_frames": 5
+    }
+  ],
+  "wall_seconds": 7.764622569084167e-05
+}

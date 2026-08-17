@@ -1,0 +1,20 @@
+defaults:
+  - pi05_libero_task7_cosmos_recap_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:REPO_PATH}/examples/embodiment/config/
+
+experiment:
+  arm: recap_only
+
+actor:
+  model:
+    openpi:
+      cosmos_recap:
+        use_cosmos_tokens: false
+        use_recap_cfg: true

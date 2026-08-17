@@ -1,0 +1,46 @@
+# Cosmos + RECAP evaluation for simulator task 8:
+# "put both moka pots on the stove".
+
+defaults:
+  - env/libero_10@env.eval
+  - model/pi0_5@rollout.model
+  - cosmos_recap_eval/common
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:EMBODIED_PATH}/config/
+
+runner:
+  ckpt_path: ${oc.env:MOKA_COSMOS_RECAP_CKPT}
+  result_path: ${runner.logger.log_path}/cosmos_recap/seed_${runner.eval_seed}/eval_result.json
+  logger:
+    experiment_name: moka_cosmos_recap_from6000
+
+env:
+  eval:
+    task_id_filter: [8]
+    episodes_per_task: 50
+    total_num_envs: 50
+    max_episode_steps: 520
+    max_steps_per_rollout_epoch: 520
+
+rollout:
+  model:
+    model_path: ${oc.env:PI05_FEWSHOT_BASELINE_DIR,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000}
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/libero_10/norm_stats.json
+    openpi:
+      checkpoint_format: native
+      checkpoint_variant: fp32
+      cfgrl_guidance_scale: 1.5
+      unconditional_prob: 0.1
+      guidance_type: positive
+      cosmos_conditioning_enabled: true
+  online_cosmos:
+    enabled: true
+    allow_dormant_projector: false

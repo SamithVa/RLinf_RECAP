@@ -1,0 +1,21 @@
+defaults:
+  - env/libero_spatial@env.eval
+  - model/pi0_5@rollout.model
+  - common
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:EMBODIED_PATH}/config/
+
+env:
+  eval:
+    task_suite_name: libero_spatial
+    max_episode_steps: 240
+    # Default direct-Hydra contract: ceil(500 / 56) = 9 waves. The launcher
+    # recalculates this for the selected episodes-per-task and parallel envs.
+    max_steps_per_rollout_epoch: 2160

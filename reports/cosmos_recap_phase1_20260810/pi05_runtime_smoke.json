@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "checkpoint": "/private/data/models/samithva/pi05_true_base_starvla",
+  "checkpoint_format": "starvla_pi05",
+  "checkpoint_variant": "fp32",
+  "dataset": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10",
+  "norm_stats": "/private/Projects/RLinf/datasets/derived/cosmos_recap/libero_10/norm_stats.json",
+  "device": "cuda",
+  "torch_version": "2.6.0+cu124",
+  "transformers_version": "4.53.2",
+  "load_seconds": 130.8159369379282,
+  "forward_seconds": 1.5684894658625126,
+  "parameter_count": 3616757520,
+  "parameter_dtypes": [
+    "torch.bfloat16",
+    "torch.float32"
+  ],
+  "action_shape": [
+    1,
+    10,
+    7
+  ],
+  "action_dtype": "torch.float64",
+  "action_finite": true,
+  "action_min": -0.8721182953759306,
+  "action_max": 0.7936530897185802,
+  "prev_logprobs_shape": [
+    1,
+    10,
+    7
+  ],
+  "gpu_peak_memory_bytes": 7644988416
+}

@@ -1,0 +1,41 @@
+# Single-task Cosmos + RECAP ablation for "put both moka pots on the stove".
+
+defaults:
+  - cosmos_recap_cfg_openpi
+  - _self_
+
+runner:
+  logger:
+    experiment_name: cosmos_recap_moka_cosmos_recap_from6000_openpi
+
+cluster:
+  component_placement:
+    actor: 0-6
+
+actor:
+  global_batch_size: 28
+  model:
+    model_path: ${oc.env:PI05_FEWSHOT_BASELINE_DIR,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000}
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/libero_10/norm_stats.json
+    openpi:
+      checkpoint_format: native
+      checkpoint_variant: fp32
+
+data:
+  num_workers: 0
+  train_data_paths:
+    - dataset_path: ${oc.env:REPO_PATH}/datasets/LIBERO-Cosmos-Policy
+      type: cosmos_recap
+      cache_dir: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/rollout_cache_v1
+      advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/advantages
+      advantage_tag: recap_n10_q30_fail300
+      suite: libero_10
+      outcome: all
+      episode_split: train
+      task_description: put both moka pots on the stove
+      include_cosmos: true
+      verify_cache_sha256: true
+      max_open_files: 8
+      max_episodes: 0
+      weight: 1.0

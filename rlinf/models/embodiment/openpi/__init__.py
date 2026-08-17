@@ -11,92 +11,199 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# openpi model configs
 
+"""RLinf model factory for native OpenPI and its optional Cosmos extension."""
+
+from __future__ import annotations
+
+import dataclasses
+import glob
 import os
 import pathlib
+from collections.abc import Mapping
+from typing import Any
 
 import torch
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
+
+
+def _to_plain_mapping(value: Any) -> dict[str, Any]:
+    if value is None:
+        return {}
+    if isinstance(value, DictConfig):
+        value = OmegaConf.to_container(value, resolve=True)
+    if not isinstance(value, Mapping):
+        raise TypeError(f"Expected a mapping, got {type(value).__name__}")
+    return dict(value)
+
+
+def _make_model_config(actor_train_config, openpi_cfg: Mapping[str, Any]):
+    """Merge Hydra overrides into the native OpenPI dataclass."""
+
+    from rlinf.models.embodiment.openpi.cosmos_recap_action_model import (
+        CosmosRecapConfig,
+        CosmosRecapOpenPi0Config,
+    )
+    from rlinf.models.embodiment.openpi.openpi_action_model import OpenPi0Config
+
+    base = dict(actor_train_config.model.__dict__)
+    parent_fields = {field.name for field in dataclasses.fields(OpenPi0Config)}
+    overrides = dict(openpi_cfg)
+    cosmos_mapping = overrides.pop("cosmos_recap", None)
+    for key, value in overrides.items():
+        if key in parent_fields:
+            base[key] = value
+    if cosmos_mapping is not None:
+        cosmos_config = CosmosRecapConfig.from_mapping(cosmos_mapping)
+    else:
+        cosmos_config = CosmosRecapConfig()
+    if cosmos_config.enabled:
+        return CosmosRecapOpenPi0Config(
+            **base,
+            cosmos_recap=cosmos_config,
+        )
+    return OpenPi0Config(**base)
+
+
+def _resolve_native_weights(checkpoint_dir: str) -> str | None:
+    candidates = (
+        os.path.join(checkpoint_dir, "model_state_dict", "full_weights.pt"),
+        os.path.join(checkpoint_dir, "actor", "model_state_dict", "full_weights.pt"),
+        os.path.join(checkpoint_dir, "full_weights.pt"),
+    )
+    return next((path for path in candidates if os.path.isfile(path)), None)
+
+
+def _load_state_dict(
+    model: torch.nn.Module,
+    checkpoint_dir: str,
+    checkpoint_format: str,
+    checkpoint_variant: str = "fp32",
+):
+    """Load native weights and validate optional-projector compatibility."""
+
+    if checkpoint_format not in {"native", "auto", "starvla_pi05"}:
+        raise ValueError(
+            "OpenPI checkpoint_format must be native, auto, or starvla_pi05; "
+            f"got {checkpoint_format!r}."
+        )
+
+    # ``auto`` should prefer RLinf's native full-weights checkpoint when one
+    # is present.  The StarVLA converter is only needed for an explicitly
+    # StarVLA-format directory (or an auto directory with no native weights).
+    native_weights = _resolve_native_weights(checkpoint_dir)
+    if checkpoint_format == "starvla_pi05" or (
+        checkpoint_format == "auto" and native_weights is None
+    ):
+        from rlinf.data.cosmos_recap.checkpoint import load_pi05_state_dict
+
+        state_dict = load_pi05_state_dict(
+            checkpoint_dir,
+            checkpoint_format=checkpoint_format,
+            variant=checkpoint_variant,
+        )
+    else:
+        weights_path = native_weights
+        if weights_path is not None:
+            try:
+                state_dict = torch.load(
+                    weights_path,
+                    map_location="cpu",
+                    weights_only=True,
+                )
+            except TypeError:  # PyTorch < 2.0 compatibility.
+                state_dict = torch.load(weights_path, map_location="cpu")
+        else:
+            import safetensors.torch
+
+            weight_paths = sorted(
+                glob.glob(os.path.join(checkpoint_dir, "*.safetensors"))
+            )
+            if not weight_paths:
+                weight_paths = [os.path.join(checkpoint_dir, "model.safetensors")]
+            state_dict = {}
+            for path in weight_paths:
+                if not os.path.isfile(path):
+                    raise FileNotFoundError(
+                        f"No native OpenPI weights found under {checkpoint_dir}"
+                    )
+                state_dict.update(safetensors.torch.load_file(path, device="cpu"))
+
+    missing, unexpected = model.load_state_dict(state_dict, strict=False)
+    allowed_missing = {
+        key
+        for key in missing
+        if key.startswith("cosmos_prefix_projector.")
+    }
+    missing_without_optional = sorted(set(missing) - allowed_missing)
+    if unexpected or missing_without_optional:
+        raise RuntimeError(
+            "Native OpenPI checkpoint is incompatible with the requested model: "
+            f"missing={missing_without_optional[:20]}, "
+            f"unexpected={list(unexpected)[:20]}"
+        )
+    if allowed_missing and not hasattr(model, "cosmos_prefix_projector"):
+        raise RuntimeError(
+            "Checkpoint is missing non-base parameters, but the selected model "
+            "does not expose a Cosmos projector."
+        )
+    # Full native few-shot checkpoints are multi-gigabyte tensors; release the
+    # temporary CPU mapping before building transforms and FSDP state.
+    del state_dict
 
 
 def get_model(cfg: DictConfig, torch_dtype=None):
-    import glob
+    """Build an OpenPI model while keeping ``model_type: openpi`` unchanged."""
 
     import openpi.shared.download as download
     import openpi.transforms as transforms
-    import safetensors
     from openpi.training import checkpoints as _checkpoints
 
+    from rlinf.models.embodiment.openpi.cosmos_recap_action_model import (
+        OpenPi0ForCosmosRecapActionPrediction,
+    )
     from rlinf.models.embodiment.openpi.dataconfig import get_openpi_config
     from rlinf.models.embodiment.openpi.openpi_action_model import (
-        OpenPi0Config,
         OpenPi0ForRLActionPrediction,
     )
 
-    # config
-    config_name = getattr(cfg.openpi, "config_name", None)
+    openpi_cfg = _to_plain_mapping(getattr(cfg, "openpi", None))
+    config_name = openpi_cfg.get("config_name")
+    checkpoint_format = str(openpi_cfg.get("checkpoint_format", "native"))
     data_kwargs = getattr(cfg, "openpi_data", None)
     actor_train_config = get_openpi_config(
-        config_name, model_path=cfg.model_path, data_kwargs=data_kwargs
+        config_name,
+        model_path=cfg.model_path,
+        data_kwargs=data_kwargs,
     )
-
-    actor_model_config = actor_train_config.model
-    actor_model_config = OpenPi0Config(**actor_model_config.__dict__)
-    override_model_config_kwargs = cfg.openpi
-    if override_model_config_kwargs is not None:
-        for key, val in override_model_config_kwargs.items():
-            actor_model_config.__dict__[key] = val
-
-    # load model
-    checkpoint_dir = download.maybe_download(str(cfg.model_path))
-
-    # Check if this is a checkpoint directory (saved by FSDP)
-    # Check for model_state_dict/full_weights.pt (direct checkpoint) or actor/model_state_dict/full_weights.pt (from runner)
-    full_weights_path = os.path.join(
-        checkpoint_dir, "model_state_dict", "full_weights.pt"
-    )
-    actor_full_weights_path = os.path.join(
-        checkpoint_dir, "actor", "model_state_dict", "full_weights.pt"
-    )
-
-    model: OpenPi0ForRLActionPrediction = OpenPi0ForRLActionPrediction(
-        actor_model_config
-    )
-    # train expert only
-    if actor_model_config.train_expert_only:
-        model.freeze_vlm()
-
-    # Load weights from checkpoint if it's a checkpoint directory, otherwise load from safetensors
-    if os.path.exists(full_weights_path):
-        # Direct checkpoint directory
-        model_state_dict = torch.load(full_weights_path, map_location="cpu")
-        model.load_state_dict(model_state_dict, strict=False)
-    elif os.path.exists(actor_full_weights_path):
-        # Checkpoint directory from runner
-        model_state_dict = torch.load(actor_full_weights_path, map_location="cpu")
-        model.load_state_dict(model_state_dict, strict=False)
+    model_config = _make_model_config(actor_train_config, openpi_cfg)
+    cosmos_config = getattr(model_config, "cosmos_recap", None)
+    if cosmos_config is not None and cosmos_config.enabled:
+        model = OpenPi0ForCosmosRecapActionPrediction(model_config)
     else:
-        # Original model directory with safetensors files
-        weight_paths = sorted(glob.glob(os.path.join(checkpoint_dir, "*.safetensors")))
-        if not weight_paths:
-            weight_paths = [os.path.join(checkpoint_dir, "model.safetensors")]
-        all_state_dict = {}
-        for weight_path in weight_paths:
-            state_dict = safetensors.torch.load_file(weight_path, device="cpu")
-            all_state_dict.update(state_dict)
-        model.load_state_dict(all_state_dict, strict=False)
+        model = OpenPi0ForRLActionPrediction(model_config)
 
+    checkpoint_dir = download.maybe_download(str(cfg.model_path))
+    _load_state_dict(
+        model,
+        checkpoint_dir,
+        checkpoint_format,
+        str(openpi_cfg.get("checkpoint_variant", "fp32")),
+    )
+    if model_config.train_expert_only:
+        model.freeze_vlm()
     model.paligemma_with_expert.to_bfloat16_for_selected_params("bfloat16")
-    # fsdp replace
-    # model.paligemma_with_expert.replace_gemma_decoder_layers()
-    # load data stats
+    # The native Pi0.5 backbone is selectively converted to bf16 above.  The
+    # optional Cosmos projector is not part of the checkpoint, so normalize
+    # its freshly-created parameters as well before FSDP sees the module.
+    if getattr(model, "cosmos_prefix_projector", None) is not None:
+        model.cosmos_prefix_projector.to(dtype=torch.bfloat16)
+
     data_config = actor_train_config.data.create(
-        actor_train_config.assets_dirs, actor_model_config
+        actor_train_config.assets_dirs, model_config
     )
-    norm_stats_path = (
-        data_kwargs.get("norm_stats_path") if data_kwargs is not None else None
-    )
+    data_kwargs_plain = _to_plain_mapping(data_kwargs)
+    norm_stats_path = data_kwargs_plain.get("norm_stats_path")
     if norm_stats_path is not None:
         norm_stats = data_config.norm_stats
         if norm_stats is None:
@@ -105,18 +212,17 @@ def get_model(cfg: DictConfig, torch_dtype=None):
                 norm_dir = norm_dir.parent
             norm_stats = _checkpoints.load_norm_stats(norm_dir.parent, norm_dir.name)
     else:
-        # We are loading the norm stats from the checkpoint instead of the config assets dir to make sure
-        # that the policy is using the same normalization stats as the original training process.
         if data_config.asset_id is None:
-            raise ValueError("Asset id is required to load norm stats.")
-        norm_stats = _checkpoints.load_norm_stats(checkpoint_dir, data_config.asset_id)
-    # wrappers
+            raise ValueError("OpenPI asset_id is required to load normalization stats")
+        norm_stats = _checkpoints.load_norm_stats(
+            checkpoint_dir, data_config.asset_id
+        )
+
     repack_transforms = transforms.Group()
-    default_prompt = None
     model.setup_wrappers(
         transforms=[
             *repack_transforms.inputs,
-            transforms.InjectDefaultPrompt(default_prompt),
+            transforms.InjectDefaultPrompt(None),
             *data_config.data_transforms.inputs,
             transforms.Normalize(
                 norm_stats, use_quantiles=data_config.use_quantile_norm
@@ -132,5 +238,7 @@ def get_model(cfg: DictConfig, torch_dtype=None):
             *repack_transforms.outputs,
         ],
     )
-
     return model
+
+
+__all__ = ["get_model"]

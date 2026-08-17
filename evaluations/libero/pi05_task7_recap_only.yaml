@@ -1,0 +1,24 @@
+defaults:
+  - env/libero_10@env.eval
+  - pi05_task7_cosmos_recap/common
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:REPO_PATH}/examples/embodiment/config/
+
+experiment:
+  arm: recap_only
+
+rollout:
+  online_cosmos:
+    enabled: false
+  model:
+    openpi:
+      cosmos_recap:
+        use_cosmos_tokens: false
+        use_recap_cfg: true

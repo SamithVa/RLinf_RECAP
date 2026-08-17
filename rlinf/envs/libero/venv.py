@@ -197,9 +197,14 @@ class ReconfigureSubprocEnvWorker(SubprocEnvWorker):
 
 
 class ReconfigureSubprocEnv(SubprocVectorEnv):
-    def __init__(self, env_fns: list[Callable[[], gym.Env]], **kwargs: Any) -> None:
+    def __init__(
+        self,
+        env_fns: list[Callable[[], gym.Env]],
+        share_memory: bool = False,
+        **kwargs: Any,
+    ) -> None:
         def worker_fn(fn: Callable[[], gym.Env]) -> ReconfigureSubprocEnvWorker:
-            return ReconfigureSubprocEnvWorker(fn, share_memory=False)
+            return ReconfigureSubprocEnvWorker(fn, share_memory=share_memory)
 
         BaseVectorEnv.__init__(self, env_fns, worker_fn, **kwargs)
 

@@ -303,6 +303,98 @@ def count_trajectories(metrics_dict):
         raise TypeError(f"Unsupported tensor type: {type(first_tensor)}")
 
 
+_EVAL_EPISODE_METADATA_KEYS = frozenset({"task_id", "trial_id"})
+
+
+def _compute_task_evaluate_metrics(
+    eval_metrics_list: list[dict[str, object]],
+) -> dict[str, np.ndarray]:
+    """Aggregate task-aware episode metrics without averaging identifiers.
+
+    LIBERO attaches ``task_id`` and ``trial_id`` to each completed evaluation
+    episode. Keeping those identifiers until this reduction produces weighted
+    per-task success rates across any number of environment workers. Other
+    environments do not emit ``task_id`` and retain the existing behavior.
+
+    Args:
+        eval_metrics_list: Per-environment-worker episode metric shards.
+
+    Returns:
+        Flat scalar task metrics suitable for existing loggers.
+
+    Raises:
+        RuntimeError: If task metadata is incomplete, misaligned, duplicated,
+            or contains invalid values.
+    """
+    if not any("task_id" in metrics for metrics in eval_metrics_list):
+        return {}
+
+    stats: dict[int, dict[str, int]] = {}
+    seen_trials: set[tuple[int, int]] = set()
+    for shard_index, metrics in enumerate(eval_metrics_list):
+        if not metrics:
+            continue
+        required = {"task_id", "trial_id", "success_once"}
+        missing = sorted(required - metrics.keys())
+        if missing:
+            raise RuntimeError(
+                "Task-aware evaluation metadata is incomplete on shard "
+                f"{shard_index}; missing {missing}"
+            )
+
+        task_ids = _normalize_metric_shard(metrics["task_id"])
+        trial_ids = _normalize_metric_shard(metrics["trial_id"])
+        successes = _normalize_metric_shard(metrics["success_once"])
+        lengths = {task_ids.numel(), trial_ids.numel(), successes.numel()}
+        if len(lengths) != 1:
+            raise RuntimeError(
+                "Mismatched task_id/trial_id/success_once lengths in "
+                f"evaluation shard {shard_index}: "
+                f"{task_ids.numel()}/{trial_ids.numel()}/{successes.numel()}"
+            )
+
+        for task_value, trial_value, success_value in zip(
+            task_ids.tolist(),
+            trial_ids.tolist(),
+            successes.tolist(),
+            strict=True,
+        ):
+            task_id = int(task_value)
+            trial_id = int(trial_value)
+            if float(task_id) != float(task_value) or task_id < 0:
+                raise RuntimeError(f"Invalid evaluation task_id: {task_value}")
+            if float(trial_id) != float(trial_value) or trial_id < 0:
+                raise RuntimeError(f"Invalid evaluation trial_id: {trial_value}")
+            if success_value not in (0.0, 1.0):
+                raise RuntimeError(
+                    "Task success must be binary; got "
+                    f"{success_value} for task_id={task_id}, trial_id={trial_id}"
+                )
+
+            trial_key = (task_id, trial_id)
+            if trial_key in seen_trials:
+                raise RuntimeError(
+                    "Duplicate evaluation episode reached metric reduction: "
+                    f"task_id={task_id}, trial_id={trial_id}"
+                )
+            seen_trials.add(trial_key)
+            task_stats = stats.setdefault(task_id, {"successes": 0, "total": 0})
+            task_stats["successes"] += int(success_value)
+            task_stats["total"] += 1
+
+    task_metrics: dict[str, np.ndarray] = {}
+    for task_id, task_stats in sorted(stats.items()):
+        prefix = f"task_{task_id:02d}"
+        successes = task_stats["successes"]
+        total = task_stats["total"]
+        task_metrics[f"{prefix}/success_once"] = np.asarray(
+            successes / total, dtype=np.float64
+        )
+        task_metrics[f"{prefix}/num_successes"] = np.asarray(successes, dtype=np.int64)
+        task_metrics[f"{prefix}/num_trajectories"] = np.asarray(total, dtype=np.int64)
+    return task_metrics
+
+
 def compute_evaluate_metrics(eval_metrics_list):
     """
     List of evaluate metrics, list length stands for rollout process
@@ -333,7 +425,10 @@ def compute_evaluate_metrics(eval_metrics_list):
         if metric:
             all_eval_metrics[env_info_key] = metric
 
+    task_metrics = _compute_task_evaluate_metrics(eval_metrics_list)
     for key in all_eval_metrics:
+        if key in _EVAL_EPISODE_METADATA_KEYS:
+            continue
         shards = [_normalize_metric_shard(s) for s in all_eval_metrics[key]]
         stacked = torch.concat(shards).float()
         all_eval_metrics[key] = (
@@ -344,6 +439,9 @@ def compute_evaluate_metrics(eval_metrics_list):
 
     # Add total trajectory count to metrics
     all_eval_metrics["num_trajectories"] = sum(trajectory_counts)
+    for metadata_key in _EVAL_EPISODE_METADATA_KEYS:
+        all_eval_metrics.pop(metadata_key, None)
+    all_eval_metrics.update(task_metrics)
 
     return all_eval_metrics
 

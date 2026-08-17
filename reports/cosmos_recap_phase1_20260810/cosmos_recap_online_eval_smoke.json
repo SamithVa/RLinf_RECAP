@@ -1,0 +1,220 @@
+{
+  "checkpoint_path": "/private/Projects/RLinf/results/cosmos_recap_cfg_openpi_checkpoint_smoke/checkpoints/global_step_1/actor/model_state_dict/full_weights.pt",
+  "eval_seed": 195,
+  "metrics": {
+    "episode_len": 20.0,
+    "num_trajectories": 1,
+    "return": 0.0,
+    "reward": 0.0,
+    "success_at_end": 0.0,
+    "success_once": 0.0
+  },
+  "model_path": "/private/Projects/RLinf/model/pi05_true_base_starvla",
+  "online_cosmos": {
+    "aggregate_gpu_seconds": 4.347010143101215,
+    "enabled": true,
+    "max_worker_seconds": 4.347010143101215,
+    "query_batches": 4,
+    "query_samples": 4,
+    "seconds_per_sample": 1.0867525357753038,
+    "value_max": 0.31398773193359375,
+    "value_mean": 0.16182354092597961,
+    "value_min": 0.0648527443408966,
+    "worker_count": 1,
+    "workers": [
+      {
+        "enabled": true,
+        "latency_max_seconds": 2.552211422473192,
+        "latency_min_seconds": 0.5906465202569962,
+        "latency_per_sample_seconds": 1.0867525357753038,
+        "latency_seconds": 4.347010143101215,
+        "query_batches": 4,
+        "query_samples": 4,
+        "rank": 0,
+        "runtime": {
+          "assets": {
+            "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+            "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+            "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+            "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+          },
+          "available_tasks": 40,
+          "cuda_available": true,
+          "cuda_device_count": 1,
+          "cuda_device_name": "NVIDIA L20",
+          "cuda_memory_allocated_bytes": 4246149120,
+          "cuda_version": "12.8",
+          "cuda_visible_devices": "4",
+          "load_seconds": 25.262628495693207,
+          "parameter_count": 1956413440,
+          "parent_pid": 3506005,
+          "pid": 3513692,
+          "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+          "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+          "python_version": "3.10.14",
+          "ready": true,
+          "torch_version": "2.7.0+cu128",
+          "transport": "unix-socket/pickle-v4"
+        },
+        "shutdown": {
+          "pid": 3513692,
+          "shutdown": true,
+          "was_ready": true
+        },
+        "value_max": 0.31398773193359375,
+        "value_mean": 0.16182354092597961,
+        "value_min": 0.0648527443408966
+      }
+    ]
+  },
+  "resolved_config": {
+    "cluster": {
+      "component_placement": {
+        "env": 0,
+        "rollout": 4
+      },
+      "num_nodes": 1,
+      "tracer": {
+        "enable": false
+      }
+    },
+    "env": {
+      "eval": {
+        "auto_reset": true,
+        "env_type": "libero",
+        "group_size": 1,
+        "ignore_terminations": true,
+        "init_params": {
+          "camera_heights": 256,
+          "camera_widths": 256
+        },
+        "is_eval": true,
+        "max_episode_steps": 20,
+        "max_steps_per_rollout_epoch": 20,
+        "reset_gripper_open": true,
+        "reuse_env_on_reset": true,
+        "reward_coef": 5.0,
+        "rollout_epoch": 1,
+        "seed": 0,
+        "task_suite_name": "libero_10",
+        "total_num_envs": 1,
+        "use_fixed_reset_state_ids": true,
+        "use_ordered_reset_state_ids": true,
+        "use_rel_reward": true,
+        "video_cfg": {
+          "info_on_video": true,
+          "save_video": false,
+          "video_base_dir": "/private/Projects/RLinf/results/cosmos_recap_online_smoke_20260811/video/eval"
+        }
+      },
+      "group_name": "CosmosReCapSmokeEnvGroup"
+    },
+    "rollout": {
+      "enable_offload": false,
+      "execution_action_chunks": 5,
+      "generation_backend": "huggingface",
+      "group_name": "CosmosReCapSmokeRolloutGroup",
+      "model": {
+        "action_dim": 7,
+        "add_value_head": false,
+        "is_lora": false,
+        "lora_rank": 32,
+        "model_path": "/private/Projects/RLinf/model/pi05_true_base_starvla",
+        "model_type": "cfg_model",
+        "num_action_chunks": 5,
+        "num_steps": 10,
+        "openpi": {
+          "action_chunk": 10,
+          "action_env_dim": 7,
+          "add_value_head": false,
+          "cfgrl_guidance_scale": 1.5,
+          "checkpoint_format": "starvla_pi05",
+          "checkpoint_variant": "fp32",
+          "config_name": "pi05_libero",
+          "cosmos_conditioning_enabled": true,
+          "cosmos_dropout_prob": 0.0,
+          "cosmos_hidden_dim": 512,
+          "cosmos_latent_channels": 16,
+          "cosmos_latent_resolution": 28,
+          "cosmos_mask_observation_images": false,
+          "cosmos_patch_size": 7,
+          "cosmos_visual_indices": [
+            1,
+            2
+          ],
+          "detach_critic_input": null,
+          "dsrl_action_noise_dim": 32,
+          "dsrl_agg_q": "mean",
+          "dsrl_hidden_dims": [
+            128,
+            128,
+            128
+          ],
+          "dsrl_image_latent_dim": 64,
+          "dsrl_num_q_heads": 10,
+          "dsrl_state_dim": 8,
+          "dsrl_state_latent_dim": 64,
+          "guidance_type": "positive",
+          "noise_level": 0.5,
+          "noise_method": "flow_sde",
+          "num_images_in_input": 2,
+          "num_steps": 10,
+          "positive_only_conditional": true,
+          "starvla_routing_compat": true,
+          "train_expert_only": true,
+          "unconditional_prob": 0.1,
+          "use_dsrl": false,
+          "value_after_vlm": false,
+          "value_vlm_mode": "mean_token"
+        },
+        "openpi_data": {
+          "norm_stats_path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/libero_10/norm_stats.json"
+        },
+        "precision": null,
+        "use_proprio": true
+      },
+      "online_cosmos": {
+        "base_model_dir": "/private/Projects/RLinf/model/Cosmos-Predict2-2B-Video2World",
+        "deterministic_tokenizer": true,
+        "enabled": true,
+        "num_denoising_steps": 5,
+        "policy_dir": "/private/Projects/RLinf/model/Cosmos-Policy-LIBERO-Predict2-2B",
+        "python_interpreter_path": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+        "request_timeout_seconds": 600,
+        "reverse_openpi_horizontal_flip": true,
+        "seed": 195,
+        "startup_timeout_seconds": 240
+      },
+      "pipeline_stage_num": 1,
+      "recompute_logprobs": false
+    },
+    "runner": {
+      "ckpt_path": "/private/Projects/RLinf/results/cosmos_recap_cfg_openpi_checkpoint_smoke/checkpoints/global_step_1/actor/model_state_dict/full_weights.pt",
+      "eval_seed": 195,
+      "logger": {
+        "experiment_name": "combined_task0_trial0_20step",
+        "log_path": "/private/Projects/RLinf/results/cosmos_recap_online_smoke_20260811",
+        "logger_backends": [
+          "tensorboard"
+        ],
+        "project_name": "rlinf"
+      },
+      "max_epochs": 1,
+      "max_steps": -1,
+      "only_eval": true,
+      "overlap_env_bootstrap": false,
+      "per_worker_log": false,
+      "per_worker_log_path": null,
+      "result_path": "/private/Projects/RLinf/reports/cosmos_recap_phase1_20260810/cosmos_recap_online_eval_smoke.json",
+      "resume_dir": null,
+      "save_interval": -1,
+      "task_type": "embodied_eval",
+      "val_check_interval": -1,
+      "weight_sync_interval": 1
+    }
+  },
+  "schema_version": "rlinf.cosmos-recap-online-eval.v1",
+  "started_at_unix": 1786435746.764736,
+  "status": "passed",
+  "wall_seconds": 34.24891381710768
+}

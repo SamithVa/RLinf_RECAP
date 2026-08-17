@@ -1,0 +1,30 @@
+defaults:
+  - env/libero_10@env.eval
+  - pi05_task7_cosmos_recap/common
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:REPO_PATH}/examples/embodiment/config/
+
+experiment:
+  arm: cosmos_only_real_value
+  value_contract: real_train_real_eval
+  output_root: ${oc.env:RLINF_TASK7_VALUE_MATCHED_ROOT,${oc.env:REPO_PATH}/results/pi05_libero_task7_cosmos_value_matched_openpi_io_v2}
+
+runner:
+  ckpt_path: ${oc.env:PI05_TASK7_CHECKPOINT,${experiment.output_root}/task7_cosmos_only_real_value/checkpoints/global_step_2000/actor/model_state_dict/full_weights.pt}
+
+rollout:
+  online_cosmos:
+    enabled: true
+    value_override: null
+  model:
+    openpi:
+      cosmos_recap:
+        use_cosmos_tokens: true
+        use_recap_cfg: false

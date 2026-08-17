@@ -1,0 +1,61 @@
+{
+  "schema_version": "rlinf.cosmos-lerobot-libero.v1",
+  "status": "passed",
+  "dataset": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10",
+  "dataset_fingerprint": "a0f0a41637e659d3c9980d67a2c6502cd74feeb6fb8066e3f639d71786dfc562",
+  "arguments": {
+    "dataset": "datasets/LIBERO_LeRobot_v3/libero_10",
+    "output_dir": "/private/Projects/RLinf/datasets/derived/cosmos_recap/cosmos_cache_v1",
+    "policy_dir": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B",
+    "base_model_dir": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World",
+    "cosmos_python": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+    "episode_index": [
+      "0"
+    ],
+    "num_shards": 1,
+    "shard_index": 0,
+    "max_episodes": 1,
+    "max_frames_per_episode": 0,
+    "batch_size": 4,
+    "seed": 195,
+    "num_denoising_steps": 5,
+    "gpu_rank": 0,
+    "compression": "lzf",
+    "overwrite": false,
+    "continue_on_error": false,
+    "dry_run": false,
+    "manifest": "reports/cosmos_recap_phase1_20260810/cosmos_cache_episode0_resume_complete.json"
+  },
+  "selected_episodes": [
+    {
+      "suite": "libero_10",
+      "episode_index": 0,
+      "length": 214,
+      "task_id": 2,
+      "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+      "data_path": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10/data/chunk-000/file-000.parquet",
+      "dataset_from_index": 0,
+      "dataset_to_index": 214,
+      "primary_video_path": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10/videos/observation.images.image/chunk-000/file-000.mp4",
+      "primary_from_timestamp": 0.0,
+      "primary_to_timestamp": 10.7,
+      "wrist_video_path": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10/videos/observation.images.wrist_image/chunk-000/file-000.mp4",
+      "wrist_from_timestamp": 0.0,
+      "wrist_to_timestamp": 10.7
+    }
+  ],
+  "pending_target_frames": 0,
+  "worker_launched": false,
+  "worker": null,
+  "shutdown": null,
+  "results": [
+    {
+      "episode_index": 0,
+      "status": "target-complete",
+      "pending_frames": [],
+      "completed_before": 214,
+      "target_frames": 214
+    }
+  ],
+  "wall_seconds": 0.00029375776648521423
+}

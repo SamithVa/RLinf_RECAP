@@ -1,0 +1,89 @@
+{
+  "status": "passed",
+  "driver": {
+    "python_executable": "/root/.local/share/uv/python/cpython-3.11.14-linux-x86_64-gnu/bin/python3.11",
+    "python_version": "3.11.14"
+  },
+  "worker": {
+    "ready": true,
+    "rank": 0,
+    "worker_pid": 2619504,
+    "worker_python_executable": "/private/Projects/RLinf/.venv/bin/python",
+    "worker_python_prefix": "/private/Projects/RLinf/.venv",
+    "worker_python_version": "3.11.14",
+    "worker_cuda_visible_devices": "0",
+    "initialized_at": 1786368100.114005,
+    "runtime": {
+      "ready": true,
+      "pid": 2619988,
+      "parent_pid": 2619504,
+      "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+      "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+      "python_version": "3.10.14",
+      "torch_version": "2.7.0+cu128",
+      "cuda_version": "12.8",
+      "cuda_visible_devices": "0",
+      "cuda_available": true,
+      "cuda_device_count": 1,
+      "cuda_device_name": "NVIDIA L20",
+      "cuda_memory_allocated_bytes": 4246149120,
+      "parameter_count": 1956413440,
+      "load_seconds": 25.317229736596346,
+      "available_tasks": 40,
+      "assets": {
+        "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+        "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+        "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+        "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+      },
+      "transport": "unix-socket/pickle-v4"
+    }
+  },
+  "placement": {
+    "node_group": "cosmos_value",
+    "gpu_rank": 0,
+    "isolated_gpu": true,
+    "architecture": "RLinf Ray Worker -> Cosmos subprocess IPC"
+  },
+  "sample": {
+    "dataset": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10",
+    "dataset_fingerprint": "a0f0a41637e659d3c9980d67a2c6502cd74feeb6fb8066e3f639d71786dfc562",
+    "suite": "libero_10",
+    "episode_index": 0,
+    "frame_index": 0,
+    "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+    "sample_seed": 1120634775
+  },
+  "timing": {
+    "actor_launch_seconds": 27.60822833329439,
+    "initialize_rpc_seconds": 90.59102729335427,
+    "predict_rpc_seconds": 2.653493497520685,
+    "worker_predict_seconds": 2.6284897215664387
+  },
+  "response": {
+    "raw_value": -0.8318382501602173,
+    "value": 0.08408087491989136,
+    "action_shape": [
+      1,
+      16,
+      7
+    ],
+    "action_min": -1.0024371147155762,
+    "action_max": 0.17422328889369965,
+    "future_visual_latent_shape": [
+      1,
+      16,
+      2,
+      28,
+      28
+    ],
+    "future_visual_latent_min": -3.316190719604492,
+    "future_visual_latent_max": 3.739849328994751,
+    "finite": true
+  },
+  "shutdown": {
+    "shutdown": true,
+    "was_ready": true,
+    "pid": 2619988
+  }
+}

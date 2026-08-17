@@ -1,0 +1,57 @@
+{
+  "schema_version": "rlinf.cosmos-recap-rollout-cache-summary.v1",
+  "status": "passed",
+  "completed_on": "2026-08-11",
+  "dataset": "/private/data/datasets/LIBERO-Cosmos-Policy",
+  "dataset_fingerprint": "70e873fbf717a065c0daaa49c2be816f08ec643b011cb328795f89dbd5c4dbae",
+  "suite": "libero_10",
+  "configuration": {
+    "num_shards": 7,
+    "gpu_ranks": [0, 1, 2, 3, 4, 5, 6],
+    "batch_size": 8,
+    "num_denoising_steps": 5,
+    "continue_on_error": true,
+    "resumed": true
+  },
+  "coverage": {
+    "episodes_expected": 500,
+    "episodes_final": 500,
+    "partial_files": 0,
+    "source_frames": 137752,
+    "frames_present": 137752,
+    "frames_already_complete_at_start": 727,
+    "frames_generated_this_run": 137025,
+    "result_count": 500,
+    "error_results": 0,
+    "unexpected_results": 0
+  },
+  "storage": {
+    "bytes": 6944609229,
+    "human_readable": "6.5G",
+    "minimum_file_bytes": 7565688,
+    "maximum_file_bytes": 26022996
+  },
+  "performance": {
+    "makespan_seconds": 11838.909897767007,
+    "aggregate_gpu_seconds": 80193.19311260432,
+    "aggregate_gpu_hours": 22.27588697572342,
+    "generated_frames_per_second": 11.57412305552261
+  },
+  "cleanup": {
+    "gpu_compute_processes_after_run": 0,
+    "ray_running_after_run": false
+  },
+  "shards": [
+    {"shard_index": 0, "gpu_rank": 0, "episodes": 72, "source_frames": 20157, "generated_frames": 20152, "wall_seconds": 11838.909897767007, "generated_fps": 1.702183746140425},
+    {"shard_index": 1, "gpu_rank": 1, "episodes": 72, "source_frames": 20029, "generated_frames": 19673, "wall_seconds": 11507.411333084106, "generated_fps": 1.7095938808965327},
+    {"shard_index": 2, "gpu_rank": 2, "episodes": 72, "source_frames": 19641, "generated_frames": 19636, "wall_seconds": 11452.388557188213, "generated_fps": 1.7145768240351273},
+    {"shard_index": 3, "gpu_rank": 3, "episodes": 71, "source_frames": 18957, "generated_frames": 18611, "wall_seconds": 10883.833801828325, "generated_fps": 1.7099673092098875},
+    {"shard_index": 4, "gpu_rank": 4, "episodes": 71, "source_frames": 19590, "generated_frames": 19585, "wall_seconds": 11417.311940580606, "generated_fps": 1.7153774988304331},
+    {"shard_index": 5, "gpu_rank": 5, "episodes": 71, "source_frames": 19881, "generated_frames": 19876, "wall_seconds": 11603.685088895261, "generated_fps": 1.7129041203489186},
+    {"shard_index": 6, "gpu_rank": 6, "episodes": 71, "source_frames": 19497, "generated_frames": 19492, "wall_seconds": 11489.6524932608, "generated_fps": 1.6964829886224093}
+  ],
+  "evidence": {
+    "manifests": "reports/cosmos_recap_phase1_20260810/rollout_cache_full_shard_0.json through rollout_cache_full_shard_6.json",
+    "logs": "logs/cosmos_recap_shards/full_20260811"
+  }
+}

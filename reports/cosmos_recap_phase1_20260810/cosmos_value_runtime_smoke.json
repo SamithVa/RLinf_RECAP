@@ -1,0 +1,117 @@
+{
+  "status": "passed",
+  "runtime_boundary": "rlinf.data.cosmos_recap.CosmosValueAdapter",
+  "offline": {
+    "hf_hub_offline": "1",
+    "transformers_offline": "1",
+    "hf_datasets_offline": "1",
+    "deterministic_tokenizer": "true"
+  },
+  "assets": {
+    "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+    "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+    "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+    "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+  },
+  "asset_sizes_bytes": {
+    "policy_checkpoint": 3913017345,
+    "dataset_statistics": 2372,
+    "text_embeddings": 41957938,
+    "tokenizer_checkpoint": 507609880
+  },
+  "dataset": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10",
+  "dataset_fingerprint": "a0f0a41637e659d3c9980d67a2c6502cd74feeb6fb8066e3f639d71786dfc562",
+  "sample": {
+    "suite": "libero_10",
+    "episode_index": 0,
+    "frame_index": 0,
+    "task_id": 2,
+    "task_description": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+    "base_seed": 195,
+    "sample_seed": 1120634775,
+    "primary_video": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10/videos/observation.images.image/chunk-000/file-000.mp4",
+    "primary_absolute_frame": 0,
+    "wrist_video": "/private/data/datasets/LIBERO_LeRobot_v3/libero_10/videos/observation.images.wrist_image/chunk-000/file-000.mp4",
+    "wrist_absolute_frame": 0,
+    "primary_image_shape": [
+      256,
+      256,
+      3
+    ],
+    "wrist_image_shape": [
+      256,
+      256,
+      3
+    ],
+    "primary_image_sha256": "b16a6c93de0da18d4df9ade93eb352bdd65ddb6ddf05fcfdbe3718e4e84202ff",
+    "wrist_image_sha256": "8009f43b0b0981468de54c72bf0d2a26173f77350700f403d47763a3c879684a",
+    "openpi_state": [
+      -0.05338004603981972,
+      0.007029631175100803,
+      0.6783280968666077,
+      3.1407692432403564,
+      0.0017593271331861615,
+      -0.08994418382644653,
+      0.03878866136074066,
+      -0.03878721222281456
+    ],
+    "cosmos_proprio": [
+      0.03878866136074066,
+      -0.03878721222281456,
+      -0.05338004603981972,
+      0.007029631175100803,
+      0.6783280968666077,
+      0.9995900392532349,
+      0.0005599283613264561,
+      -0.028625886887311935,
+      -0.0002323561639059335
+    ]
+  },
+  "runtime": {
+    "python": "3.10.14",
+    "torch": "2.7.0+cu128",
+    "transformers": "4.57.1",
+    "cosmos_policy": "1.0.0",
+    "cuda": "12.8",
+    "device": "NVIDIA L20",
+    "num_denoising_steps": 5,
+    "parameter_count": 1956413440,
+    "t5_cached_tasks": 40,
+    "load_seconds": 25.657284773886204,
+    "forward_seconds": [
+      2.580738954246044,
+      0.5686553381383419
+    ],
+    "memory_after_load_bytes": 4246149120,
+    "peak_memory_bytes": 8144570368
+  },
+  "output": {
+    "raw_value": -0.8318382501602173,
+    "normalized_value": 0.08408087491989136,
+    "action_shape": [
+      16,
+      7
+    ],
+    "action_dtype": "float32",
+    "action_min": -1.0024371147155762,
+    "action_max": 0.17422328889369965,
+    "future_visual_latent_shape": [
+      16,
+      2,
+      28,
+      28
+    ],
+    "future_visual_latent_dtype": "float32",
+    "future_visual_latent_min": -3.316190719604492,
+    "future_visual_latent_max": 3.739849328994751,
+    "finite": true
+  },
+  "reproducibility": {
+    "passed": true,
+    "value_max_abs_difference": 0.0,
+    "raw_value_max_abs_difference": 0.0,
+    "action_max_abs_difference": 0.0,
+    "future_visual_latent_max_abs_difference": 0.0,
+    "tolerance": 1e-06
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+  "status": "passed",
+  "dataset": "/private/data/datasets/LIBERO-Cosmos-Policy",
+  "dataset_fingerprint": "70e873fbf717a065c0daaa49c2be816f08ec643b011cb328795f89dbd5c4dbae",
+  "arguments": {
+    "dataset": "/private/data/datasets/LIBERO-Cosmos-Policy",
+    "output_dir": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1",
+    "policy_dir": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B",
+    "base_model_dir": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World",
+    "cosmos_python": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+    "suite": "libero_10",
+    "outcome": "all",
+    "task_id": null,
+    "episode_id": null,
+    "source_name": null,
+    "num_shards": 7,
+    "shard_index": 2,
+    "max_episodes": 1,
+    "max_frames_per_episode": 5,
+    "batch_size": 5,
+    "seed": 195,
+    "num_denoising_steps": 5,
+    "gpu_rank": 2,
+    "compression": "lzf",
+    "overwrite": false,
+    "continue_on_error": false,
+    "dry_run": false,
+    "manifest": "reports/cosmos_recap_phase1_20260810/rollout_cache_7shard_pilot_shard_2.json"
+  },
+  "episodes": [
+    {
+      "path": "/private/data/datasets/LIBERO-Cosmos-Policy/all_episodes/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=11--success=False--regen_demo.hdf5",
+      "suite": "libero_10",
+      "task_id": 0,
+      "episode_id": 11,
+      "success": false,
+      "num_frames": 285,
+      "task_description": "put both the alphabet soup and the tomato sauce in the basket"
+    }
+  ],
+  "pending_target_frames": 5,
+  "worker_launched": true,
+  "worker": {
+    "ready": true,
+    "rank": 0,
+    "worker_pid": 2886622,
+    "worker_python_executable": "/private/Projects/RLinf/.venv/bin/python",
+    "worker_python_prefix": "/private/Projects/RLinf/.venv",
+    "worker_python_version": "3.11.14",
+    "worker_cuda_visible_devices": "2",
+    "initialized_at": 1786418281.0786717,
+    "runtime": {
+      "ready": true,
+      "pid": 2888509,
+      "parent_pid": 2886622,
+      "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+      "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+      "python_version": "3.10.14",
+      "torch_version": "2.7.0+cu128",
+      "cuda_version": "12.8",
+      "cuda_visible_devices": "2",
+      "cuda_available": true,
+      "cuda_device_count": 1,
+      "cuda_device_name": "NVIDIA L20",
+      "cuda_memory_allocated_bytes": 4246149120,
+      "parameter_count": 1956413440,
+      "load_seconds": 31.849300976842642,
+      "available_tasks": 40,
+      "assets": {
+        "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+        "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+        "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+        "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+      },
+      "transport": "unix-socket/pickle-v4"
+    }
+  },
+  "shutdown": {
+    "shutdown": true,
+    "was_ready": true,
+    "pid": 2888509
+  },
+  "results": [
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=11--success=False--regen_demo.hdf5",
+      "status": "partial",
+      "generated_frames": 5,
+      "completed_before": 0,
+      "completed_after": 5,
+      "target_frames": 5,
+      "cache": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=11--success=False--regen_demo.cosmos-visual-value.partial.hdf5",
+      "seconds": 5.020342458039522,
+      "validation": {
+        "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=0--ep=11--success=False--regen_demo.cosmos-visual-value.partial.hdf5",
+        "schema_version": "rlinf.cosmos-libero-rollout-cache.v1",
+        "num_frames": 285,
+        "completed_frames": 5,
+        "value_min": 0.02971324324607849,
+        "value_max": 0.03282001614570618
+      }
+    }
+  ],
+  "wall_seconds": 131.40855166688561
+}

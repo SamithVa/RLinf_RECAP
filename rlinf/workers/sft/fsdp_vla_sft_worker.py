@@ -94,8 +94,16 @@ class FSDPVlaSftWorker(FSDPSftWorker):
         raise NotImplementedError("eval is not supported for embodied sft right now.")
 
     def get_train_model_output(self, batch: Any) -> tuple[torch.Tensor, dict[str, Any]]:
+        forward_kwargs = {}
+        get_forward_kwargs = getattr(self, "_get_sft_forward_kwargs", None)
+        if get_forward_kwargs is not None:
+            forward_kwargs = dict(get_forward_kwargs())
         with self.amp_context:
-            output = self.model(forward_type=ForwardType.SFT, data=batch)
+            output = self.model(
+                forward_type=ForwardType.SFT,
+                data=batch,
+                **forward_kwargs,
+            )
 
         if isinstance(output, torch.Tensor):
             loss = output

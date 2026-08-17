@@ -66,7 +66,37 @@ def prepare_actions_for_maniskill(
 def prepare_actions_for_libero(
     raw_chunk_actions,
     model_type,
+    action_adapter=None,
 ) -> np.ndarray:
+    """Convert policy actions to the LIBERO action convention.
+
+    ``action_adapter`` is intentionally opt-in so existing RLinf policies keep
+    their current behavior. With the local k5/k10 normalization statistics,
+    the PI0.5 few-shot path emits a binary gripper coordinate where ``1`` means
+    open and ``0`` means closed. LIBERO uses the opposite signed convention:
+    ``-1`` means open and ``+1`` means closed. StarVLA's PI0.5 evaluator
+    thresholds this coordinate after action unnormalization before stepping the
+    environment.
+    """
+    if action_adapter not in {None, "pi05_openpi"}:
+        raise ValueError(f"Unsupported LIBERO action adapter: {action_adapter!r}")
+
+    if action_adapter == "pi05_openpi":
+        if SupportedModel(model_type) != SupportedModel.OPENPI:
+            raise ValueError(
+                "The pi05_openpi LIBERO action adapter requires model_type=openpi, "
+                f"got {model_type!r}."
+            )
+        chunk_actions = np.array(raw_chunk_actions, copy=True)
+        if chunk_actions.ndim == 0 or chunk_actions.shape[-1] != 7:
+            raise ValueError(
+                "PI0.5 LIBERO actions must have exactly 7 action dimensions; "
+                f"got shape {chunk_actions.shape}."
+            )
+        gripper_is_open = chunk_actions[..., -1] > 0.5
+        chunk_actions[..., -1] = np.where(gripper_is_open, -1.0, 1.0)
+        return chunk_actions
+
     chunk_actions = raw_chunk_actions
     if SupportedModel(model_type) in [
         SupportedModel.OPENVLA,
@@ -338,6 +368,9 @@ def prepare_actions(
         chunk_actions = prepare_actions_for_libero(
             raw_chunk_actions=raw_chunk_actions,
             model_type=model_type,
+            action_adapter=(
+                env_cfg.get("action_adapter", None) if env_cfg is not None else None
+            ),
         )
     elif env_type == SupportedEnvType.OPENSORAWM or env_type == SupportedEnvType.WANWM:
         # TODO: Implement prepare_actions_for_opensora_wm

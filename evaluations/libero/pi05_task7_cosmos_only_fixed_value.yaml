@@ -1,0 +1,32 @@
+defaults:
+  - env/libero_10@env.eval
+  - pi05_task7_cosmos_recap/common
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:REPO_PATH}/examples/embodiment/config/
+
+experiment:
+  arm: cosmos_only_fixed_value
+  value_contract: fixed_train_fixed_eval
+  output_root: ${oc.env:RLINF_TASK7_VALUE_MATCHED_ROOT,${oc.env:REPO_PATH}/results/pi05_libero_task7_cosmos_value_matched_openpi_io_v2}
+
+runner:
+  # This checkpoint was already trained with cosmos_value_override=0.5 in the
+  # original four-arm experiment and is intentionally reused.
+  ckpt_path: ${oc.env:PI05_TASK7_CHECKPOINT,${oc.env:REPO_PATH}/results/pi05_libero_task7_cosmos_recap_openpi_io_v2/task7_cosmos_only/checkpoints/global_step_2000/actor/model_state_dict/full_weights.pt}
+
+rollout:
+  online_cosmos:
+    enabled: true
+    value_override: 0.5
+  model:
+    openpi:
+      cosmos_recap:
+        use_cosmos_tokens: true
+        use_recap_cfg: false

@@ -1,0 +1,67 @@
+{
+  "status": "passed",
+  "date": "2026-08-10",
+  "entrypoint": "examples/offline_rl/policy_optimization/cfg_rl/train_cfg.py",
+  "config": "examples/offline_rl/config/cosmos_recap_cfg_openpi.yaml",
+  "worker": "rlinf.workers.sft.fsdp_cfg_worker.FSDPCfgWorker",
+  "runner": "rlinf.runners.sft_runner.SFTRunner",
+  "device": "NVIDIA L20",
+  "world_size": 1,
+  "checkpoint_format": "starvla_pi05",
+  "checkpoint_source": "/private/Projects/RLinf/model/pi05_true_base_starvla",
+  "dataset_source": "/private/Projects/RLinf/datasets/LIBERO-Cosmos-Policy",
+  "dataset_episode_ids": [
+    445
+  ],
+  "dataset_frames": 341,
+  "cosmos_conditioning": true,
+  "recap_cfg": true,
+  "optimizer_groups": {
+    "action_head": {
+      "learning_rate": 2.5e-05,
+      "parameter_tensors": 209,
+      "parameters": 693422112
+    },
+    "cosmos_prefix_projector": {
+      "learning_rate": 0.0005,
+      "parameter_tensors": 17,
+      "parameters": 2553888
+    }
+  },
+  "checkpoint_step": {
+    "global_step": 1,
+    "loss": 0.726,
+    "gradient_norm": 2.06,
+    "reported_learning_rate": 2.5e-05,
+    "conditional_ratio": 1.0,
+    "positive_label_ratio": 1.0,
+    "training_seconds": 2.82,
+    "checkpoint_seconds_inclusive_step": 27.83,
+    "checkpoint_dir": "/private/Projects/RLinf/results/cosmos_recap_cfg_openpi_checkpoint_smoke/checkpoints/global_step_1",
+    "distributed_checkpoint_bytes": 11791790376,
+    "full_weights_bytes": 8531670996,
+    "metadata_bytes": 735085
+  },
+  "resume_step": {
+    "loaded_global_step": 1,
+    "completed_global_step": 2,
+    "loss": 0.502,
+    "gradient_norm": 1.6,
+    "reported_learning_rate": 2.5e-05,
+    "conditional_ratio": 1.0,
+    "positive_label_ratio": 1.0,
+    "training_seconds": 3.07,
+    "resume_dir": "/private/Projects/RLinf/results/cosmos_recap_cfg_openpi_checkpoint_smoke/checkpoints/global_step_1"
+  },
+  "assertions": {
+    "hydra_config_resolved": true,
+    "ray_worker_started": true,
+    "real_starvla_checkpoint_loaded": true,
+    "real_cosmos_cache_loaded": true,
+    "real_recap_sidecar_loaded": true,
+    "loss_backward_optimizer_step_completed": true,
+    "checkpoint_saved": true,
+    "model_optimizer_scheduler_checkpoint_loaded": true,
+    "training_continued_from_saved_step": true
+  }
+}

@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypeVar
@@ -30,6 +31,9 @@ from openpi.models_pytorch.pi0_pytorch import PI0Pytorch, make_att_2d_masks
 from torch.utils._pytree import tree_map
 
 from rlinf.models.embodiment.base_policy import BasePolicy
+from rlinf.models.embodiment.openpi_cfg.cosmos_conditioning import (
+    CosmosFutureVisualValueProjector,
+)
 
 ArrayT = TypeVar("ArrayT", bound=torch.Tensor | np.ndarray)
 
@@ -41,6 +45,8 @@ class Observation(Obs[ArrayT]):
     tokenized_positive_guidance_prompt_mask: ArrayT | None = None  # noqa: F722
     tokenized_negative_guidance_prompt: ArrayT | None = None  # noqa: F722
     tokenized_negative_guidance_prompt_mask: ArrayT | None = None  # noqa: F722
+    cosmos_future_latent: ArrayT | None = None  # noqa: F722
+    cosmos_value: ArrayT | None = None  # noqa: F722
 
     @classmethod
     def from_dict(cls, data: at.PyTree[ArrayT]) -> "Observation[ArrayT]":
@@ -59,6 +65,10 @@ class Observation(Obs[ArrayT]):
         ):
             raise ValueError(
                 "tokenized_negative_guidance_prompt and tokenized_negative_guidance_prompt_mask must be provided together."
+            )
+        if ("cosmos_future_latent" in data) != ("cosmos_value" in data):
+            raise ValueError(
+                "cosmos_future_latent and cosmos_value must be provided together."
             )
 
         for key in data["image"]:
@@ -95,6 +105,8 @@ class Observation(Obs[ArrayT]):
             tokenized_negative_guidance_prompt_mask=data.get(
                 "tokenized_negative_guidance_prompt_mask"
             ),
+            cosmos_future_latent=data.get("cosmos_future_latent"),
+            cosmos_value=data.get("cosmos_value"),
             token_ar_mask=data.get("token_ar_mask"),
             token_loss_mask=data.get("token_loss_mask"),
         )
@@ -109,6 +121,7 @@ def compute_cfg_routing_masks(
     positive_only_conditional: bool,
     unconditional_prob: float,
     random_values: torch.Tensor | None = None,
+    inclusive_threshold: bool = False,
 ) -> dict[str, torch.Tensor]:
     """Compute sample routing masks for CFG training.
 
@@ -121,6 +134,9 @@ def compute_cfg_routing_masks(
             positive samples; otherwise applies to all samples.
         random_values: Optional pre-sampled uniform noise in ``[0, 1)`` used to
             make routing deterministic in tests.
+        inclusive_threshold: Use StarVLA's ``>=`` dropout boundary instead of
+            RLinf's existing ``>`` boundary. The default preserves RLinf's
+            original behavior.
 
     Returns:
         Dictionary of boolean masks describing how the batch is routed.
@@ -136,12 +152,16 @@ def compute_cfg_routing_masks(
 
     positive_mask = advantage
     negative_mask = ~positive_mask
+    guidance_mask = (
+        random_values >= unconditional_prob
+        if inclusive_threshold
+        else random_values > unconditional_prob
+    )
 
     if positive_only_conditional:
-        positive_conditional_mask = positive_mask & (random_values > unconditional_prob)
+        positive_conditional_mask = positive_mask & guidance_mask
         negative_conditional_mask = torch.zeros_like(positive_mask)
     else:
-        guidance_mask = random_values > unconditional_prob
         positive_conditional_mask = positive_mask & guidance_mask
         negative_conditional_mask = negative_mask & guidance_mask
 
@@ -173,6 +193,18 @@ class OpenPi0Config(Pi0Config):
     unconditional_prob: float = 0.3
     guidance_type: str = "positive"
     positive_only_conditional: bool = False
+    starvla_routing_compat: bool = False
+
+    # StarVLA-compatible Cosmos future-visual/value prefix. This remains
+    # disabled unless explicitly enabled by a Cosmos+RECAP experiment.
+    cosmos_conditioning_enabled: bool = False
+    cosmos_latent_channels: int = 16
+    cosmos_latent_resolution: int = 28
+    cosmos_visual_indices: tuple[int, ...] = (1, 2)
+    cosmos_patch_size: int = 7
+    cosmos_hidden_dim: int = 512
+    cosmos_mask_observation_images: bool = False
+    cosmos_dropout_prob: float = 0.0
 
     def __post_init__(self):
         if self.guidance_type not in _VALID_GUIDANCE_TYPES:
@@ -187,6 +219,15 @@ class OpenPi0Config(Pi0Config):
         if not isinstance(self.num_steps, int) or self.num_steps <= 0:
             raise ValueError(
                 f"num_steps must be a positive integer, got {self.num_steps}"
+            )
+        if self.cosmos_mask_observation_images and not self.cosmos_conditioning_enabled:
+            raise ValueError(
+                "cosmos_mask_observation_images requires Cosmos conditioning"
+            )
+        if not 0.0 <= self.cosmos_dropout_prob <= 1.0:
+            raise ValueError(
+                "cosmos_dropout_prob must be in [0, 1], "
+                f"got {self.cosmos_dropout_prob}"
             )
 
 
@@ -241,6 +282,19 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
         super().__init__(config)
         self.sample_actions = sample_actions_func
         self.global_step = 0
+        self.cosmos_prefix_projector = None
+        if self.config.cosmos_conditioning_enabled:
+            output_dim = int(
+                self.paligemma_with_expert.paligemma.language_model.config.hidden_size
+            )
+            self.cosmos_prefix_projector = CosmosFutureVisualValueProjector(
+                latent_channels=self.config.cosmos_latent_channels,
+                latent_resolution=self.config.cosmos_latent_resolution,
+                patch_size=self.config.cosmos_patch_size,
+                hidden_dim=self.config.cosmos_hidden_dim,
+                output_dim=output_dim,
+                visual_indices=self.config.cosmos_visual_indices,
+            )
         for name, module in self.named_modules():
             path_parts = name.split(".")
             setattr(module, "_fsdp_wrap_name", path_parts[-1] if path_parts else name)
@@ -271,6 +325,12 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
 
     def input_transform(self, obs: dict, transpose=True):
         inputs = tree_map(lambda x: x, obs)
+        cosmos_future_latent = inputs.pop("cosmos_future_latent", None)
+        cosmos_value = inputs.pop("cosmos_value", None)
+        if (cosmos_future_latent is None) != (cosmos_value is None):
+            raise ValueError(
+                "cosmos_future_latent and cosmos_value must be provided together."
+            )
         first_process = "prompt" in inputs.keys()
         if first_process:
             inputs.pop("prompt")
@@ -340,6 +400,14 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
             inputs["tokenized_negative_guidance_prompt_mask"] = obs[
                 "tokenized_negative_guidance_prompt_mask"
             ]
+        if cosmos_future_latent is not None:
+            inputs["cosmos_future_latent"] = torch.as_tensor(
+                cosmos_future_latent
+            ).detach()
+            inputs["cosmos_value"] = torch.as_tensor(
+                cosmos_value,
+                dtype=torch.float32,
+            ).detach()
         return inputs
 
     def output_transform(self, outputs):
@@ -360,6 +428,80 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
         """Default forward — delegates to forward()."""
         return self.forward(**kwargs)
 
+    def embed_prefix(
+        self,
+        images,
+        img_masks,
+        lang_tokens,
+        lang_masks,
+        cosmos_future_latent=None,
+        cosmos_value=None,
+    ):
+        """Build the standard prefix and optionally append Cosmos tokens."""
+
+        if self.config.cosmos_mask_observation_images:
+
+            def lang_embed_func(tokens):
+                embeddings = self.paligemma_with_expert.embed_language_tokens(tokens)
+                return embeddings * math.sqrt(embeddings.shape[-1])
+
+            embs = self._apply_checkpoint(lang_embed_func, lang_tokens)
+            pad_masks = lang_masks
+            att_masks = torch.zeros_like(lang_masks, dtype=torch.bool)
+        else:
+            embs, pad_masks, att_masks = super().embed_prefix(
+                images,
+                img_masks,
+                lang_tokens,
+                lang_masks,
+            )
+
+        if cosmos_future_latent is None and cosmos_value is None:
+            return embs, pad_masks, att_masks
+        if cosmos_future_latent is None or cosmos_value is None:
+            raise ValueError(
+                "Cosmos-conditioned OpenPI requires both future latent and value."
+            )
+        if self.cosmos_prefix_projector is None:
+            raise RuntimeError(
+                "Cosmos inputs were provided, but Cosmos conditioning is disabled."
+            )
+
+        if self.training and self.config.cosmos_dropout_prob > 0.0:
+            keep_mask = (
+                torch.rand(
+                    cosmos_future_latent.shape[0],
+                    device=cosmos_future_latent.device,
+                )
+                >= self.config.cosmos_dropout_prob
+            )
+            cosmos_future_latent = cosmos_future_latent * keep_mask[
+                :, None, None, None, None
+            ]
+            cosmos_value = cosmos_value * keep_mask
+
+        visual_tokens, value_token = self.cosmos_prefix_projector(
+            cosmos_future_latent,
+            cosmos_value,
+        )
+        privileged_tokens = torch.cat([visual_tokens, value_token], dim=1).to(
+            device=embs.device,
+            dtype=embs.dtype,
+        )
+        batch_size, num_privileged_tokens = privileged_tokens.shape[:2]
+        privileged_pad_masks = torch.ones(
+            batch_size,
+            num_privileged_tokens,
+            dtype=torch.bool,
+            device=pad_masks.device,
+        )
+        privileged_att_masks = torch.zeros_like(privileged_pad_masks)
+        return (
+            torch.cat([embs, privileged_tokens], dim=1),
+            torch.cat([pad_masks, privileged_pad_masks], dim=1),
+            torch.cat([att_masks, privileged_att_masks], dim=1),
+        )
+
     def _compute_flow_losses(
         self,
         images,
@@ -369,6 +511,8 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
         lang_tokens,
         lang_masks,
         device,
+        cosmos_future_latent=None,
+        cosmos_value=None,
         time=None,
         noise=None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -388,7 +532,12 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
         x_t = time_expanded * noise + (1 - time_expanded) * actions
         u_t = noise - actions
         prefix_embs, prefix_pad_masks, prefix_att_masks = self.embed_prefix(
-            images, img_masks, lang_tokens, lang_masks
+            images,
+            img_masks,
+            lang_tokens,
+            lang_masks,
+            cosmos_future_latent=cosmos_future_latent,
+            cosmos_value=cosmos_value,
         )
 
         suffix_embs, suffix_pad_masks, suffix_att_masks, adarms_cond = (
@@ -483,6 +632,8 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
             negative_guidance_lang_tokens,
             negative_guidance_lang_masks,
             state,
+            cosmos_future_latent,
+            cosmos_value,
         ) = self._preprocess_observation(observation, train=True)
 
         if "advantage" in data:
@@ -500,6 +651,7 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
             advantage,
             positive_only_conditional=self.config.positive_only_conditional,
             unconditional_prob=self.config.unconditional_prob,
+            inclusive_threshold=self.config.starvla_routing_compat,
         )
         positive_mask = routing["positive_mask"]
         negative_mask = routing["negative_mask"]
@@ -560,6 +712,8 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
             lang_tokens=final_lang_tokens,
             lang_masks=final_lang_masks,
             device=device,
+            cosmos_future_latent=cosmos_future_latent,
+            cosmos_value=cosmos_value,
             time=time,
             noise=noise,
         )
@@ -625,6 +779,15 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
             processed_obs["observation/state"] = state
         if env_obs["wrist_images"] is not None:
             processed_obs["observation/wrist_image"] = env_obs["wrist_images"]
+        cosmos_future_latent = env_obs.get("cosmos_future_latent")
+        cosmos_value = env_obs.get("cosmos_value")
+        if (cosmos_future_latent is None) != (cosmos_value is None):
+            raise ValueError(
+                "env_obs must provide cosmos_future_latent and cosmos_value together."
+            )
+        if cosmos_future_latent is not None:
+            processed_obs["cosmos_future_latent"] = cosmos_future_latent
+            processed_obs["cosmos_value"] = cosmos_value
         return processed_obs
 
     def precision_processor(self, processed_obs):
@@ -680,6 +843,11 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
                 "tokenized_negative_guidance_prompt_mask"
             ],
         }
+        if "cosmos_future_latent" in processed_obs:
+            forward_inputs["cosmos_future_latent"] = processed_obs[
+                "cosmos_future_latent"
+            ]
+            forward_inputs["cosmos_value"] = processed_obs["cosmos_value"]
         forward_inputs.update(to_process_obs)
         forward_inputs.pop("prompt", None)
         forward_inputs.pop("positive_guidance_prompt", None)
@@ -722,10 +890,19 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
             negative_guidance_lang_tokens,
             negative_guidance_lang_masks,
             state,
+            cosmos_future_latent,
+            cosmos_value,
         ) = self._preprocess_observation(observation, train=False)
 
         prefix_embs_uncond, prefix_pad_masks_uncond, prefix_att_masks_uncond = (
-            self.embed_prefix(images, img_masks, lang_tokens, lang_masks)
+            self.embed_prefix(
+                images,
+                img_masks,
+                lang_tokens,
+                lang_masks,
+                cosmos_future_latent=cosmos_future_latent,
+                cosmos_value=cosmos_value,
+            )
         )
         prefix_att_2d_masks_uncond = make_att_2d_masks(
             prefix_pad_masks_uncond, prefix_att_masks_uncond
@@ -757,7 +934,12 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
 
             prefix_embs_cond, prefix_pad_masks_cond, prefix_att_masks_cond = (
                 self.embed_prefix(
-                    images, img_masks, guidance_lang_tokens, guidance_lang_masks
+                    images,
+                    img_masks,
+                    guidance_lang_tokens,
+                    guidance_lang_masks,
+                    cosmos_future_latent=cosmos_future_latent,
+                    cosmos_value=cosmos_value,
                 )
             )
 
@@ -906,4 +1088,6 @@ class OpenPi0ForCFGActionPrediction(BasePolicy, PI0Pytorch):
             part_observation.tokenized_negative_guidance_prompt,
             part_observation.tokenized_negative_guidance_prompt_mask,
             part_observation.state,
+            observation.cosmos_future_latent,
+            observation.cosmos_value,
         )

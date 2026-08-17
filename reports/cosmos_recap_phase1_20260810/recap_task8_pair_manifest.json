@@ -1,0 +1,72 @@
+{
+  "schema_version": "rlinf.cosmos-libero-advantage.v1",
+  "status": "passed",
+  "tag": "recap_n10_q30_fail300",
+  "dataset_fingerprint": "70e873fbf717a065c0daaa49c2be816f08ec643b011cb328795f89dbd5c4dbae",
+  "parameters": {
+    "source_dir": "/private/data/datasets/LIBERO-Cosmos-Policy",
+    "cache_dir": "/private/Projects/RLinf/datasets/derived/cosmos_recap/rollout_cache_v1",
+    "lookahead": 10,
+    "gamma": 1.0,
+    "failure_reward": -300.0,
+    "positive_fraction": 0.3,
+    "validation_fraction": 0.2,
+    "seed": 42,
+    "return_min": -650.0,
+    "return_max": 0.0
+  },
+  "counts": {
+    "episodes": 2,
+    "success_episodes": 1,
+    "failure_episodes": 1,
+    "train_episodes": 2,
+    "validation_episodes": 0,
+    "frames": 692
+  },
+  "tasks": {
+    "libero_10/task_08": {
+      "name": "libero_10/task_08",
+      "description": "put both moka pots on the stove",
+      "task_id": 8,
+      "train_episodes": [
+        "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=445--success=True--regen_demo.hdf5",
+        "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=450--success=False--regen_demo.hdf5"
+      ],
+      "validation_episodes": [],
+      "threshold_source": "failure",
+      "advantage_threshold": -0.01538461446762085,
+      "isotonic_blocks": 81
+    }
+  },
+  "calibration": "/private/Projects/RLinf/datasets/derived/cosmos_recap/advantages/recap_n10_q30_fail300/calibration.hdf5",
+  "advantage": {
+    "min": -0.31961846351623535,
+    "max": 0.4620124399662018,
+    "mean": 0.0012011940125375986,
+    "std": 0.06912268698215485
+  },
+  "episodes": [
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=445--success=True--regen_demo.hdf5",
+      "success": true,
+      "split": "train",
+      "num_frames": 341,
+      "positive_frames": 341,
+      "positive_rate": 1.0,
+      "advantage_min": -0.01538461446762085,
+      "advantage_max": 0.175989031791687,
+      "sidecar": "/private/Projects/RLinf/datasets/derived/cosmos_recap/advantages/recap_n10_q30_fail300/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=445--success=True--regen_demo.cosmos-advantage.hdf5"
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=450--success=False--regen_demo.hdf5",
+      "success": false,
+      "split": "train",
+      "num_frames": 351,
+      "positive_frames": 281,
+      "positive_rate": 0.8005698005698005,
+      "advantage_min": -0.31961846351623535,
+      "advantage_max": 0.4620124399662018,
+      "sidecar": "/private/Projects/RLinf/datasets/derived/cosmos_recap/advantages/recap_n10_q30_fail300/libero_10/episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=450--success=False--regen_demo.cosmos-advantage.hdf5"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "status": "passed",
+  "reference": "/private/Projects/RLinf/starVLA_pi05",
+  "tolerance": 1e-07,
+  "return_min": -650.0,
+  "return_max": 0.0,
+  "advantage_threshold": -0.01538461446762085,
+  "max_abs_differences": {
+    "block_max_x": 0.0,
+    "block_values": 0.0,
+    "threshold": 0.0,
+    "445/calibrated_value": 0.0,
+    "445/advantage_continuous": 0.0,
+    "445/value_next": 0.0,
+    "445/reward_sum_raw": 0.0,
+    "445/num_valid_rewards": 0.0,
+    "450/calibrated_value": 0.0,
+    "450/advantage_continuous": 0.0,
+    "450/value_next": 0.0,
+    "450/reward_sum_raw": 0.0,
+    "450/num_valid_rewards": 0.0
+  },
+  "episodes": [
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=445--success=True--regen_demo.hdf5",
+      "success": true,
+      "field_max_abs_differences": {
+        "calibrated_value": 0.0,
+        "advantage_continuous": 0.0,
+        "value_next": 0.0,
+        "reward_sum_raw": 0.0,
+        "num_valid_rewards": 0.0
+      },
+      "positive_frames": 341,
+      "positive_rate": 1.0,
+      "threshold_ties": 182,
+      "strictly_above_threshold": 159
+    },
+    {
+      "source_episode": "episode_data--suite=libero_10--2025_08_03-18_55_47--task=8--ep=450--success=False--regen_demo.hdf5",
+      "success": false,
+      "field_max_abs_differences": {
+        "calibrated_value": 0.0,
+        "advantage_continuous": 0.0,
+        "value_next": 0.0,
+        "reward_sum_raw": 0.0,
+        "num_valid_rewards": 0.0
+      },
+      "positive_frames": 281,
+      "positive_rate": 0.8005698005698005,
+      "threshold_ties": 184,
+      "strictly_above_threshold": 97
+    }
+  ],
+  "tie_semantics": "StarVLA uses advantage >= percentile70; threshold ties are positive"
+}

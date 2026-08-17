@@ -1,0 +1,108 @@
+{
+  "status": "passed",
+  "date": "2026-08-10",
+  "purpose": "Verify that the unified .venv preserves the original RLinf OPD OpenVLA-OFT training path after installing the PI0.5/Cosmos migration dependencies.",
+  "entrypoint": "examples/embodiment/run_embodiment.sh",
+  "config_name": "libero_spatial_opd_openvlaoft_7gpu",
+  "python": "/private/Projects/RLinf/.venv/bin/python",
+  "environment_versions": {
+    "python": "3.11.14",
+    "torch": "2.6.0+cu124",
+    "transformers": "4.53.2",
+    "tokenizers": "0.21.4",
+    "ray": "2.56.1",
+    "flash_attn": "2.7.1.post1",
+    "libero": "0.1.0",
+    "robosuite": "1.4.1"
+  },
+  "hardware": {
+    "device": "NVIDIA L20",
+    "world_size": 7,
+    "cuda_visible_devices": "0,1,2,3,4,5,6"
+  },
+  "model": {
+    "model_type": "openvla_oft",
+    "actor_checkpoint": "/private/Projects/RLinf/model/RLinf-OpenVLAOFT-LIBERO-130-Base-Lora",
+    "teacher_checkpoint": "/private/Projects/RLinf/model/RLinf-OpenVLAOFT-LIBERO-130",
+    "precision": "bf16",
+    "fsdp_sharding_strategy": "full_shard",
+    "gradient_checkpointing": true,
+    "gradient_accumulation": false
+  },
+  "algorithm": {
+    "adv_type": "opd",
+    "loss_type": "opd",
+    "learning_rate": 2e-06,
+    "global_batch_size": 56,
+    "micro_batch_size": 8,
+    "teacher_micro_batch_size": 8
+  },
+  "smoke_overrides": {
+    "runner.max_steps": 3,
+    "runner.save_interval": -1,
+    "env.train.rollout_epoch": 1,
+    "env.train.max_episode_steps": 8,
+    "env.train.max_steps_per_rollout_epoch": 8,
+    "env.train.video_cfg.save_video": false
+  },
+  "steps": [
+    {
+      "global_step": 1,
+      "opd_reverse_kl": 1.0807952880859375,
+      "opd_reward": -1.0807952880859375,
+      "policy_loss": -5.8495354652404785,
+      "total_loss": -5.8495354652404785,
+      "gradient_norm": 78.67689514160156,
+      "advantage_min": -19.96875,
+      "advantage_mean": -1.0807952880859375,
+      "advantage_max": 3.3203125,
+      "step_seconds": 83.04512023925781
+    },
+    {
+      "global_step": 2,
+      "opd_reverse_kl": 0.6992484927177429,
+      "opd_reward": -0.6992484927177429,
+      "policy_loss": -3.9918744564056396,
+      "total_loss": -3.9918744564056396,
+      "gradient_norm": 87.60713958740234,
+      "advantage_min": -16.125,
+      "advantage_mean": -0.6992484927177429,
+      "advantage_max": 4.23046875,
+      "step_seconds": 79.65723419189453
+    },
+    {
+      "global_step": 3,
+      "opd_reverse_kl": 0.6076862812042236,
+      "opd_reward": -0.6076862812042236,
+      "policy_loss": -3.472360372543335,
+      "total_loss": -3.472360372543335,
+      "gradient_norm": 68.72821807861328,
+      "advantage_min": -14.5625,
+      "advantage_mean": -0.6076862812042236,
+      "advantage_max": 2.71875,
+      "step_seconds": 74.50643157958984
+    }
+  ],
+  "artifacts": {
+    "log_dir": "/private/Projects/RLinf/logs/20260810-23:39:48-libero_spatial_opd_openvlaoft_7gpu",
+    "tensorboard_event": "/private/Projects/RLinf/logs/20260810-23:39:48-libero_spatial_opd_openvlaoft_7gpu/tensorboard/events.out.tfevents.1786376454.dev-wuyn-3-q1cb-pod-0.2781496.0"
+  },
+  "assertions": {
+    "ray_cluster_started": true,
+    "all_actor_rollout_and_env_workers_started": true,
+    "actor_checkpoint_loaded": true,
+    "teacher_checkpoint_loaded": true,
+    "libero_rollout_completed": true,
+    "teacher_replay_and_opd_advantage_completed": true,
+    "three_backward_optimizer_steps_completed": true,
+    "actor_to_rollout_weight_sync_completed": true,
+    "process_exit_code_zero": true,
+    "ray_processes_cleaned_up": true,
+    "gpu_processes_cleaned_up": true
+  },
+  "diagnostic_notes": {
+    "egl": "The NVIDIA EGL environment must be sourced before ray start so each Ray worker can enumerate its assigned physical GPU.",
+    "two_gpu_attempt": "A two-rank full-shard diagnostic reached OPD backward but exhausted L20 memory. The documented seven-rank configuration completed without code changes.",
+    "dependency_warning": "OpenVLA-OFT warns that it expects transformers 4.40.1/tokenizers 0.19.1, while the unified environment uses 4.53.2/0.21.4. The real three-step rollout and training regression passed despite this warning."
+  }
+}

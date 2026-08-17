@@ -1,0 +1,122 @@
+# @package _global_
+# Shared four-arm, four-seed evaluation contract for task_id=7.
+
+cluster:
+  num_nodes: 1
+  component_placement:
+    # Keep LIBERO's EGL contexts off rollout rank 0.  Fifty 256x256
+    # robosuite contexts consume about 31 GiB on this host.
+    env: ${oc.env:RLINF_TASK7_EVAL_ENV_ACCELERATORS,6}
+    # Fifty task-7 trials divide evenly across five rollout ranks while keeping
+    # the model-parallel rollout path active.  Override this env var if a
+    # different local GPU allocation is desired (it must divide 50).
+    rollout: ${oc.env:RLINF_TASK7_EVAL_ROLLOUT_ACCELERATORS,0-4}
+
+experiment:
+  task_id: 7
+  task_name: LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket
+  arm: baseline
+  io_contract: openpi_cosmos_rollout_v2
+  output_root: ${oc.env:RLINF_TASK7_EXPERIMENT_ROOT,${oc.env:REPO_PATH}/results/pi05_libero_task7_cosmos_recap_openpi_io_v2}
+  eval_seeds: [195, 196, 197, 198]
+
+runner:
+  task_type: embodied_eval
+  max_epochs: 1
+  max_steps: -1
+  only_eval: true
+  val_check_interval: -1
+  save_interval: -1
+  resume_dir: null
+  eval_seed: 195
+  expected_num_trajectories: 50
+  ckpt_path: ${oc.env:PI05_TASK7_CHECKPOINT,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000/actor/model_state_dict/full_weights.pt}
+  result_path: ${experiment.output_root}/${experiment.arm}/seed_${runner.eval_seed}/eval_result.json
+  logger:
+    log_path: ${experiment.output_root}
+    project_name: rlinf
+    experiment_name: task7_${experiment.arm}_seed_${runner.eval_seed}
+    logger_backends: [tensorboard]
+
+env:
+  group_name: Pi05Task7CosmosRecapEnvGroup
+  eval:
+    env_type: libero
+    task_suite_name: libero_10
+    task_id_filter: [7]
+    # Match the completed few-shot evaluation that produced task7=28/50.
+    # runner.eval_seed remains independent and controls policy/Cosmos RNG.
+    seed: 0
+    episodes_per_task: 50
+    # One filtered task with 50 requested trials needs exactly one slot per
+    # reset state.  A larger vector would index past the task's 50 reset IDs.
+    total_num_envs: 50
+    rollout_epoch: 1
+    max_episode_steps: 520
+    max_steps_per_rollout_epoch: 520
+    auto_reset: true
+    ignore_terminations: true
+    group_size: 1
+    use_fixed_reset_state_ids: true
+    use_ordered_reset_state_ids: true
+    reuse_env_on_reset: true
+    is_eval: true
+    action_adapter: pi05_openpi
+    video_cfg:
+      save_video: false
+      video_base_dir: ${runner.logger.log_path}/video/${experiment.arm}/seed_${runner.eval_seed}
+
+rollout:
+  group_name: Pi05Task7CosmosRecapRolloutGroup
+  generation_backend: huggingface
+  recompute_logprobs: false
+  enable_offload: false
+  pipeline_stage_num: 1
+  execution_action_chunks: 5
+  online_cosmos:
+    enabled: false
+    # Optional scalar supplied to the policy in place of the raw Cosmos value.
+    # Cosmos is still queried so future_visual_latent and raw-value audit
+    # metrics remain available. Null preserves the real predicted value.
+    value_override: null
+    policy_dir: ${oc.env:REPO_PATH}/model/Cosmos-Policy-LIBERO-Predict2-2B
+    base_model_dir: ${oc.env:REPO_PATH}/model/Cosmos-Predict2-2B-Video2World
+    python_interpreter_path: ${oc.env:REPO_PATH}/.venv/cosmos/bin/python
+    seed: ${runner.eval_seed}
+    num_denoising_steps: 5
+    deterministic_tokenizer: true
+    reverse_openpi_horizontal_flip: true
+    startup_timeout_seconds: 240
+    request_timeout_seconds: 600
+  model:
+    model_type: openpi
+    model_path: ${oc.env:PI05_FEWSHOT_CHECKPOINT_DIR,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000}
+    precision: null
+    is_lora: false
+    load_to_device: true
+    num_action_chunks: 5
+    action_dim: 7
+    num_steps: 10
+    add_value_head: false
+    openpi_data:
+      norm_stats_path: ${rollout.model.model_path}/physical-intelligence/libero/norm_stats.json
+    openpi:
+      config_name: pi05_libero
+      checkpoint_format: native
+      action_chunk: 5
+      action_env_dim: 7
+      num_steps: 10
+      train_expert_only: false
+      cosmos_recap:
+        enabled: true
+        use_cosmos_tokens: false
+        use_recap_cfg: false
+        latent_channels: 16
+        latent_resolution: 28
+        visual_indices: [1, 2]
+        patch_size: 7
+        hidden_dim: 512
+        dropout_prob: 0.0
+        unconditional_prob: 0.1
+        guidance_scale: 1.5
+        positive_suffix: "\nAdvantage: positive"

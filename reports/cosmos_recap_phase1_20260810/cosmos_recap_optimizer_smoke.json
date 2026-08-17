@@ -1,0 +1,51 @@
+{
+  "status": "passed",
+  "checkpoint": "/private/data/models/samithva/pi05_true_base_starvla",
+  "checkpoint_format": "starvla_pi05",
+  "source_dir": "/private/data/datasets/LIBERO-Cosmos-Policy",
+  "episode_id": 450,
+  "frame_index": 0,
+  "advantage": true,
+  "cosmos_value": 0.01907867193222046,
+  "cosmos_future_latent_shape": [
+    1,
+    16,
+    2,
+    28,
+    28
+  ],
+  "parameter_count": 3619311408,
+  "trainable_parameter_count": 695976000,
+  "projector_parameter_count": 2553888,
+  "load_seconds": 93.77533733099699,
+  "forward_seconds": 1.9073918275535107,
+  "flow_loss": 0.3732892572879791,
+  "routing_metrics": {
+    "conditional_count": 1.0,
+    "unconditional_count": 0.0,
+    "conditional_loss_sum": 0.3732892572879791,
+    "unconditional_loss_sum": 0.0,
+    "positive_label_count": 1.0,
+    "negative_label_count": 0.0,
+    "positive_conditional_count": 1.0,
+    "positive_unconditional_count": 0.0,
+    "negative_conditional_count": 0.0,
+    "negative_unconditional_count": 0.0,
+    "positive_conditional_loss_sum": 0.3732892572879791,
+    "positive_unconditional_loss_sum": 0.0,
+    "negative_conditional_loss_sum": 0.0,
+    "negative_unconditional_loss_sum": 0.0
+  },
+  "optimizer_step": true,
+  "optimizer_step_seconds": 0.6567425765097141,
+  "gradient_norm": 2.3905749320983887,
+  "inference_seconds": 0.22770342230796814,
+  "inference_action_shape": [
+    1,
+    10,
+    32
+  ],
+  "inference_action_min": -0.2818993926048279,
+  "inference_action_max": 0.29488199949264526,
+  "gpu_peak_memory_bytes": 11951770624
+}

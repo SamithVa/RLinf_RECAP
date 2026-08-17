@@ -1,0 +1,28 @@
+defaults:
+  - pi05_libero_task7_cosmos_recap_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:REPO_PATH}/examples/embodiment/config/
+
+experiment:
+  arm: cosmos_only_real_value
+  value_contract: real_train_real_eval
+  output_root: ${oc.env:RLINF_TASK7_VALUE_MATCHED_ROOT,${oc.env:REPO_PATH}/results/pi05_libero_task7_cosmos_value_matched_openpi_io_v2}
+
+data:
+  cosmos_recap:
+    # Use the real cached normalized Cosmos value during training. Evaluation
+    # uses the matching online prediction through the companion eval config.
+    cosmos_value_override: null
+
+actor:
+  model:
+    openpi:
+      cosmos_recap:
+        use_cosmos_tokens: true
+        use_recap_cfg: false

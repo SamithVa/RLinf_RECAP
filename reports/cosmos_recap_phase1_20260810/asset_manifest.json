@@ -1,0 +1,508 @@
+{
+  "schema_version": "rlinf.cosmos-recap.asset-manifest.v1",
+  "ready": true,
+  "paths": {
+    "data_root": {
+      "path": "/private/Projects/RLinf/datasets",
+      "exists": true,
+      "is_symlink": false,
+      "resolved_path": "/private/Projects/RLinf/datasets"
+    },
+    "model_root": {
+      "path": "/private/Projects/RLinf/model",
+      "exists": true,
+      "is_symlink": false,
+      "resolved_path": "/private/Projects/RLinf/model"
+    },
+    "cosmos_dataset": {
+      "path": "/private/Projects/RLinf/datasets/LIBERO-Cosmos-Policy",
+      "exists": true,
+      "is_symlink": true,
+      "resolved_path": "/private/data/datasets/LIBERO-Cosmos-Policy"
+    },
+    "lerobot_dataset": {
+      "path": "/private/Projects/RLinf/datasets/LIBERO_LeRobot_v3",
+      "exists": true,
+      "is_symlink": true,
+      "resolved_path": "/private/data/datasets/LIBERO_LeRobot_v3"
+    },
+    "tokenizer": {
+      "path": "/private/Projects/RLinf/model/openpi-assets/.cache/openpi/big_vision/paligemma_tokenizer.model",
+      "exists": true,
+      "is_symlink": false,
+      "resolved_path": "/private/Projects/RLinf/model/openpi-assets/.cache/openpi/big_vision/paligemma_tokenizer.model"
+    }
+  },
+  "datasets": {
+    "cosmos_policy": {
+      "path": "/private/Projects/RLinf/datasets/LIBERO-Cosmos-Policy",
+      "episode_count": 2000,
+      "frame_count": 337819,
+      "suites": {
+        "libero_10": {
+          "episodes": 500,
+          "frames": 137752,
+          "success_episodes": 376,
+          "failure_episodes": 124,
+          "success_frames": 101439,
+          "failure_frames": 36313
+        },
+        "libero_goal": {
+          "episodes": 500,
+          "frames": 63654,
+          "success_episodes": 438,
+          "failure_episodes": 62,
+          "success_frames": 54081,
+          "failure_frames": 9573
+        },
+        "libero_object": {
+          "episodes": 500,
+          "frames": 74260,
+          "success_episodes": 456,
+          "failure_episodes": 44,
+          "success_frames": 67185,
+          "failure_frames": 7075
+        },
+        "libero_spatial": {
+          "episodes": 500,
+          "frames": 62153,
+          "success_episodes": 430,
+          "failure_episodes": 70,
+          "success_frames": 52608,
+          "failure_frames": 9545
+        }
+      }
+    },
+    "lerobot_v3": {
+      "path": "/private/Projects/RLinf/datasets/LIBERO_LeRobot_v3",
+      "episode_count": 5614,
+      "frame_count": 842714,
+      "suites": {
+        "libero_10": {
+          "path": "/private/Projects/RLinf/datasets/LIBERO_LeRobot_v3/libero_10",
+          "codebase_version": "v3.0",
+          "episodes": 379,
+          "frames": 101469,
+          "tasks": 10,
+          "fps": 20,
+          "data_files": 2,
+          "primary_video_files": 2,
+          "wrist_video_files": 2,
+          "episode_metadata_count": 379,
+          "episode_metadata_frames": 101469
+        },
+        "libero_90": {
+          "path": "/private/Projects/RLinf/datasets/LIBERO_LeRobot_v3/libero_90",
+          "codebase_version": "v3.0",
+          "episodes": 3921,
+          "frames": 569249,
+          "tasks": 73,
+          "fps": 20,
+          "data_files": 10,
+          "primary_video_files": 10,
+          "wrist_video_files": 10,
+          "episode_metadata_count": 3921,
+          "episode_metadata_frames": 569249
+        },
+        "libero_goal": {
+          "path": "/private/Projects/RLinf/datasets/LIBERO_LeRobot_v3/libero_goal",
+          "codebase_version": "v3.0",
+          "episodes": 428,
+          "frames": 52042,
+          "tasks": 10,
+          "fps": 20,
+          "data_files": 1,
+          "primary_video_files": 1,
+          "wrist_video_files": 1,
+          "episode_metadata_count": 428,
+          "episode_metadata_frames": 52042
+        },
+        "libero_object": {
+          "path": "/private/Projects/RLinf/datasets/LIBERO_LeRobot_v3/libero_object",
+          "codebase_version": "v3.0",
+          "episodes": 454,
+          "frames": 66984,
+          "tasks": 10,
+          "fps": 20,
+          "data_files": 2,
+          "primary_video_files": 2,
+          "wrist_video_files": 2,
+          "episode_metadata_count": 454,
+          "episode_metadata_frames": 66984
+        },
+        "libero_spatial": {
+          "path": "/private/Projects/RLinf/datasets/LIBERO_LeRobot_v3/libero_spatial",
+          "codebase_version": "v3.0",
+          "episodes": 432,
+          "frames": 52970,
+          "tasks": 10,
+          "fps": 20,
+          "data_files": 1,
+          "primary_video_files": 1,
+          "wrist_video_files": 1,
+          "episode_metadata_count": 432,
+          "episode_metadata_frames": 52970
+        }
+      }
+    }
+  },
+  "models": {
+    "manifests": {
+      "pi05_true_base_starvla": {
+        "path": "/private/Projects/RLinf/model/pi05_true_base_starvla",
+        "manifest": "/private/Projects/RLinf/model/pi05_true_base_starvla/.hfd/manifest",
+        "file_count": 15,
+        "total_bytes": 16573770600,
+        "missing": [],
+        "size_mismatches": []
+      },
+      "cosmos_policy": {
+        "path": "/private/Projects/RLinf/model/Cosmos-Policy-LIBERO-Predict2-2B",
+        "manifest": "/private/Projects/RLinf/model/Cosmos-Policy-LIBERO-Predict2-2B/.hfd/manifest",
+        "file_count": 6,
+        "total_bytes": 3954991761,
+        "missing": [],
+        "size_mismatches": []
+      },
+      "cosmos_predict2_base": {
+        "path": "/private/Projects/RLinf/model/Cosmos-Predict2-2B-Video2World",
+        "manifest": "/private/Projects/RLinf/model/Cosmos-Predict2-2B-Video2World/.hfd/manifest",
+        "file_count": 26,
+        "total_bytes": 38139108598,
+        "missing": [],
+        "size_mismatches": []
+      },
+      "opd_student": {
+        "path": "/private/Projects/RLinf/model/RLinf-OpenVLAOFT-LIBERO-130-Base-Lora",
+        "manifest": "/private/Projects/RLinf/model/RLinf-OpenVLAOFT-LIBERO-130-Base-Lora/.hfd/manifest",
+        "file_count": 26,
+        "total_bytes": 15570042802,
+        "missing": [],
+        "size_mismatches": []
+      },
+      "opd_teacher": {
+        "path": "/private/Projects/RLinf/model/RLinf-OpenVLAOFT-LIBERO-130",
+        "manifest": "/private/Projects/RLinf/model/RLinf-OpenVLAOFT-LIBERO-130/.hfd/manifest",
+        "file_count": 22,
+        "total_bytes": 15089911423,
+        "missing": [],
+        "size_mismatches": []
+      }
+    },
+    "pi05": {
+      "path": "/private/data/models/samithva/pi05_true_base_starvla/fp32/model.safetensors",
+      "size_bytes": 16573739944,
+      "tensor_count": 813,
+      "prefix_counts": {
+        "action_head": 209,
+        "vlm": 604
+      },
+      "metadata": null,
+      "format": "starvla_pi05",
+      "conversion_errors": []
+    }
+  },
+  "normalization": {
+    "path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/libero_10/norm_stats.json",
+    "exists": true,
+    "is_symlink": false,
+    "resolved_path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/libero_10/norm_stats.json",
+    "manifest_path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/libero_10/norm_stats.manifest.json",
+    "schema_version": "rlinf.cosmos-recap.lerobot-v3-norm-stats.v1",
+    "dataset_fingerprint": "a0f0a41637e659d3c9980d67a2c6502cd74feeb6fb8066e3f639d71786dfc562",
+    "task_indices": null,
+    "num_transitions": 101469,
+    "num_trajectories": 379
+  },
+  "task_mapping": {
+    "join_key": "normalized task description",
+    "count": 40,
+    "numeric_id_mismatch_count": 33,
+    "items": [
+      {
+        "suite": "libero_10",
+        "description": "put both the alphabet soup and the tomato sauce in the basket",
+        "normalized_description": "put both the alphabet soup and the tomato sauce in the basket",
+        "cosmos_task_id": 0,
+        "lerobot_task_id": 1
+      },
+      {
+        "suite": "libero_10",
+        "description": "put both the cream cheese box and the butter in the basket",
+        "normalized_description": "put both the cream cheese box and the butter in the basket",
+        "cosmos_task_id": 1,
+        "lerobot_task_id": 7
+      },
+      {
+        "suite": "libero_10",
+        "description": "turn on the stove and put the moka pot on it",
+        "normalized_description": "turn on the stove and put the moka pot on it",
+        "cosmos_task_id": 2,
+        "lerobot_task_id": 0
+      },
+      {
+        "suite": "libero_10",
+        "description": "put the black bowl in the bottom drawer of the cabinet and close it",
+        "normalized_description": "put the black bowl in the bottom drawer of the cabinet and close it",
+        "cosmos_task_id": 3,
+        "lerobot_task_id": 3
+      },
+      {
+        "suite": "libero_10",
+        "description": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+        "normalized_description": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+        "cosmos_task_id": 4,
+        "lerobot_task_id": 2
+      },
+      {
+        "suite": "libero_10",
+        "description": "pick up the book and place it in the back compartment of the caddy",
+        "normalized_description": "pick up the book and place it in the back compartment of the caddy",
+        "cosmos_task_id": 5,
+        "lerobot_task_id": 4
+      },
+      {
+        "suite": "libero_10",
+        "description": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+        "normalized_description": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+        "cosmos_task_id": 6,
+        "lerobot_task_id": 6
+      },
+      {
+        "suite": "libero_10",
+        "description": "put both the alphabet soup and the cream cheese box in the basket",
+        "normalized_description": "put both the alphabet soup and the cream cheese box in the basket",
+        "cosmos_task_id": 7,
+        "lerobot_task_id": 9
+      },
+      {
+        "suite": "libero_10",
+        "description": "put both moka pots on the stove",
+        "normalized_description": "put both moka pots on the stove",
+        "cosmos_task_id": 8,
+        "lerobot_task_id": 8
+      },
+      {
+        "suite": "libero_10",
+        "description": "put the yellow and white mug in the microwave and close it",
+        "normalized_description": "put the yellow and white mug in the microwave and close it",
+        "cosmos_task_id": 9,
+        "lerobot_task_id": 5
+      },
+      {
+        "suite": "libero_goal",
+        "description": "open the middle drawer of the cabinet",
+        "normalized_description": "open the middle drawer of the cabinet",
+        "cosmos_task_id": 0,
+        "lerobot_task_id": 9
+      },
+      {
+        "suite": "libero_goal",
+        "description": "put the bowl on the stove",
+        "normalized_description": "put the bowl on the stove",
+        "cosmos_task_id": 1,
+        "lerobot_task_id": 7
+      },
+      {
+        "suite": "libero_goal",
+        "description": "put the wine bottle on top of the cabinet",
+        "normalized_description": "put the wine bottle on top of the cabinet",
+        "cosmos_task_id": 2,
+        "lerobot_task_id": 4
+      },
+      {
+        "suite": "libero_goal",
+        "description": "open the top drawer and put the bowl inside",
+        "normalized_description": "open the top drawer and put the bowl inside",
+        "cosmos_task_id": 3,
+        "lerobot_task_id": 2
+      },
+      {
+        "suite": "libero_goal",
+        "description": "put the bowl on top of the cabinet",
+        "normalized_description": "put the bowl on top of the cabinet",
+        "cosmos_task_id": 4,
+        "lerobot_task_id": 8
+      },
+      {
+        "suite": "libero_goal",
+        "description": "push the plate to the front of the stove",
+        "normalized_description": "push the plate to the front of the stove",
+        "cosmos_task_id": 5,
+        "lerobot_task_id": 5
+      },
+      {
+        "suite": "libero_goal",
+        "description": "put the cream cheese in the bowl",
+        "normalized_description": "put the cream cheese in the bowl",
+        "cosmos_task_id": 6,
+        "lerobot_task_id": 3
+      },
+      {
+        "suite": "libero_goal",
+        "description": "turn on the stove",
+        "normalized_description": "turn on the stove",
+        "cosmos_task_id": 7,
+        "lerobot_task_id": 6
+      },
+      {
+        "suite": "libero_goal",
+        "description": "put the bowl on the plate",
+        "normalized_description": "put the bowl on the plate",
+        "cosmos_task_id": 8,
+        "lerobot_task_id": 0
+      },
+      {
+        "suite": "libero_goal",
+        "description": "put the wine bottle on the rack",
+        "normalized_description": "put the wine bottle on the rack",
+        "cosmos_task_id": 9,
+        "lerobot_task_id": 1
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the alphabet soup and place it in the basket",
+        "normalized_description": "pick up the alphabet soup and place it in the basket",
+        "cosmos_task_id": 0,
+        "lerobot_task_id": 0
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the cream cheese and place it in the basket",
+        "normalized_description": "pick up the cream cheese and place it in the basket",
+        "cosmos_task_id": 1,
+        "lerobot_task_id": 4
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the salad dressing and place it in the basket",
+        "normalized_description": "pick up the salad dressing and place it in the basket",
+        "cosmos_task_id": 2,
+        "lerobot_task_id": 9
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the bbq sauce and place it in the basket",
+        "normalized_description": "pick up the bbq sauce and place it in the basket",
+        "cosmos_task_id": 3,
+        "lerobot_task_id": 2
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the ketchup and place it in the basket",
+        "normalized_description": "pick up the ketchup and place it in the basket",
+        "cosmos_task_id": 4,
+        "lerobot_task_id": 7
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the tomato sauce and place it in the basket",
+        "normalized_description": "pick up the tomato sauce and place it in the basket",
+        "cosmos_task_id": 5,
+        "lerobot_task_id": 8
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the butter and place it in the basket",
+        "normalized_description": "pick up the butter and place it in the basket",
+        "cosmos_task_id": 6,
+        "lerobot_task_id": 6
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the milk and place it in the basket",
+        "normalized_description": "pick up the milk and place it in the basket",
+        "cosmos_task_id": 7,
+        "lerobot_task_id": 5
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the chocolate pudding and place it in the basket",
+        "normalized_description": "pick up the chocolate pudding and place it in the basket",
+        "cosmos_task_id": 8,
+        "lerobot_task_id": 1
+      },
+      {
+        "suite": "libero_object",
+        "description": "pick up the orange juice and place it in the basket",
+        "normalized_description": "pick up the orange juice and place it in the basket",
+        "cosmos_task_id": 9,
+        "lerobot_task_id": 3
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+        "normalized_description": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+        "cosmos_task_id": 0,
+        "lerobot_task_id": 4
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl next to the ramekin and place it on the plate",
+        "normalized_description": "pick up the black bowl next to the ramekin and place it on the plate",
+        "cosmos_task_id": 1,
+        "lerobot_task_id": 7
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl from table center and place it on the plate",
+        "normalized_description": "pick up the black bowl from table center and place it on the plate",
+        "cosmos_task_id": 2,
+        "lerobot_task_id": 8
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl on the cookie box and place it on the plate",
+        "normalized_description": "pick up the black bowl on the cookie box and place it on the plate",
+        "cosmos_task_id": 3,
+        "lerobot_task_id": 5
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+        "normalized_description": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+        "cosmos_task_id": 4,
+        "lerobot_task_id": 1
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl on the ramekin and place it on the plate",
+        "normalized_description": "pick up the black bowl on the ramekin and place it on the plate",
+        "cosmos_task_id": 5,
+        "lerobot_task_id": 2
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl next to the cookie box and place it on the plate",
+        "normalized_description": "pick up the black bowl next to the cookie box and place it on the plate",
+        "cosmos_task_id": 6,
+        "lerobot_task_id": 0
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl on the stove and place it on the plate",
+        "normalized_description": "pick up the black bowl on the stove and place it on the plate",
+        "cosmos_task_id": 7,
+        "lerobot_task_id": 3
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl next to the plate and place it on the plate",
+        "normalized_description": "pick up the black bowl next to the plate and place it on the plate",
+        "cosmos_task_id": 8,
+        "lerobot_task_id": 6
+      },
+      {
+        "suite": "libero_spatial",
+        "description": "pick up the black bowl on the wooden cabinet and place it on the plate",
+        "normalized_description": "pick up the black bowl on the wooden cabinet and place it on the plate",
+        "cosmos_task_id": 9,
+        "lerobot_task_id": 9
+      }
+    ]
+  },
+  "errors": [],
+  "warnings": [
+    "aria2 control files remain although manifest sizes pass: /private/Projects/RLinf/model/pi05_true_base_starvla/fp32/model.safetensors.aria2"
+  ]
+}

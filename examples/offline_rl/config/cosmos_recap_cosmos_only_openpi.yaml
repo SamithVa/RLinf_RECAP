@@ -1,0 +1,24 @@
+# PI0.5 + Cosmos prefix, without RECAP prompt routing.
+#
+# This arm consumes the same rollout frames and cached future latents as the
+# combined arm. unconditional_prob=1 forces every sample through the base
+# prompt, so advantage labels cannot affect training or inference.
+
+defaults:
+  - cosmos_recap_cfg_openpi
+  - _self_
+
+runner:
+  logger:
+    experiment_name: cosmos_recap_cosmos_only_openpi
+
+actor:
+  model:
+    openpi:
+      cfgrl_guidance_scale: 0.0
+      unconditional_prob: 1.0
+      guidance_type: no_guide
+      positive_only_conditional: true
+      starvla_routing_compat: true
+      cosmos_conditioning_enabled: true
+      cosmos_dropout_prob: 0.2

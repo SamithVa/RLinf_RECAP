@@ -1,0 +1,87 @@
+# @package _global_
+# Shared contract for local PI0.5 LIBERO checkpoint evaluation.
+
+cluster:
+  num_nodes: 1
+  component_placement:
+    # The launcher replaces these seven-GPU fallbacks with all selected local
+    # logical GPU ranks. Env and rollout workers remain collocated.
+    env: ${oc.env:RLINF_PI05_FEWSHOT_EVAL_ENV_ACCELERATORS,0-6}
+    rollout: ${oc.env:RLINF_PI05_FEWSHOT_EVAL_ROLLOUT_ACCELERATORS,0-6}
+
+runner:
+  task_type: embodied_eval
+  max_epochs: 1
+  max_steps: -1
+  only_eval: true
+  val_check_interval: -1
+  save_interval: -1
+  resume_dir: null
+  ckpt_path: null
+  eval_seed: 195
+  # Direct-Hydra fallback: 50 episodes for each of 10 suite tasks. The launcher
+  # derives this together with max_steps_per_rollout_epoch.
+  expected_num_trajectories: 500
+  logger:
+    log_path: ${oc.env:RLINF_PI05_FEWSHOT_EVAL_SUITE_DIR}
+    project_name: rlinf
+    experiment_name: ${oc.env:RLINF_PI05_FEWSHOT_EVAL_SUITE}
+    logger_backends: [tensorboard]
+
+env:
+  group_name: Pi05FewShotEvalEnvGroup
+  eval:
+    rollout_epoch: 1
+    # The launcher derives this from visible GPUs and envs-per-GPU. This is the
+    # direct-Hydra fallback for the original seven-GPU host.
+    total_num_envs: 56
+    # The installed OffScreenRenderEnv does not expose observation_space, so
+    # keep the robust pipe path. Ray env workers shard simulators across the
+    # local GPU ranks selected by component placement.
+    share_memory: false
+    auto_reset: true
+    ignore_terminations: true
+    group_size: 1
+    use_fixed_reset_state_ids: true
+    use_ordered_reset_state_ids: true
+    reuse_env_on_reset: true
+    is_eval: true
+    # The general launcher sets this to an exact balanced count. Keep null so
+    # custom Hydra smoke runs can intentionally request an unbalanced subset.
+    episodes_per_task: null
+    # PI0.5/OpenPI emits gripper values in [0, 1]; LIBERO expects [-1, 1].
+    # This is an opt-in adapter used only by this PI0.5 few-shot evaluation.
+    action_adapter: pi05_openpi
+    video_cfg:
+      save_video: false
+      video_base_dir: ${runner.logger.log_path}/video/eval
+
+rollout:
+  group_name: Pi05FewShotEvalRolloutGroup
+  generation_backend: huggingface
+  recompute_logprobs: false
+  enable_offload: false
+  pipeline_stage_num: 1
+  model:
+    # The launcher points this at the first requested checkpoint. Later
+    # checkpoints are loaded strictly into the retained model instance.
+    model_path: ${oc.env:RLINF_PI05_FEWSHOT_INITIAL_MODEL_PATH}
+    model_type: openpi
+    precision: null
+    # PI0.5 predicts and executes five actions before replanning, matching the
+    # existing RLinf PI0.5 LIBERO evaluation contract.
+    num_action_chunks: 5
+    action_dim: 7
+    num_steps: 10
+    add_value_head: false
+    openpi_data:
+      norm_stats_path: ${oc.env:RLINF_PI05_FEWSHOT_NORM_STATS}
+    openpi:
+      config_name: pi05_libero
+      checkpoint_format: native
+      action_chunk: 5
+      action_env_dim: 7
+      num_steps: 10
+      # Evaluation loads the complete checkpoint strictly; keep the model
+      # contract aligned with full-model SFT.
+      train_expert_only: false

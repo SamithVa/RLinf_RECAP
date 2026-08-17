@@ -1,0 +1,115 @@
+{
+  "schema_version": "rlinf.pi05-libero-four-suite-fewshot-smoke.v1",
+  "date": "2026-08-11",
+  "status": "passed",
+  "purpose": "Validate four-suite PI0.5 few-shot SFT through the dedicated RLinf Hydra/Ray/FSDP entrypoint before full training.",
+  "scope": {
+    "included_suites": [
+      "libero_spatial",
+      "libero_object",
+      "libero_goal",
+      "libero_10"
+    ],
+    "excluded_suites": [
+      "libero_90"
+    ],
+    "seed": 42,
+    "selection_mode": "per_task",
+    "episodes_per_task": {
+      "libero_spatial": 5,
+      "libero_object": 5,
+      "libero_goal": 5,
+      "libero_10": 5
+    },
+    "selected_episode_count": 200,
+    "selected_frame_count": 33223,
+    "selection_fingerprint": "723178efcdaa7333c1de1582e20172865328778eb0e614ca2048f8d0d17ea70d"
+  },
+  "selection_by_suite": {
+    "libero_spatial": {
+      "episodes": 50,
+      "frames": 6101
+    },
+    "libero_object": {
+      "episodes": 50,
+      "frames": 7291
+    },
+    "libero_goal": {
+      "episodes": 50,
+      "frames": 6180
+    },
+    "libero_10": {
+      "episodes": 50,
+      "frames": 13651
+    }
+  },
+  "runtime": {
+    "entrypoint": "examples/sft/train_pi05_libero_fewshot.py",
+    "config": "examples/sft/config/pi05_libero_four_suite_fewshot.yaml",
+    "python": "/private/Projects/RLinf/.venv/bin/python",
+    "model": "model/pi05_true_base_starvla",
+    "checkpoint_format": "starvla_pi05",
+    "checkpoint_variant": "fp32",
+    "world_size": 7,
+    "device": "NVIDIA L20",
+    "cuda_visible_devices": "0,1,2,3,4,5,6",
+    "global_batch_size": 28,
+    "micro_batch_size": 1,
+    "train_expert_only": true,
+    "fsdp_strategy": "fsdp",
+    "sharding_strategy": "no_shard",
+    "use_orig_params": false,
+    "external_gradient_checkpointing": false,
+    "max_steps": 2,
+    "save_interval": 2
+  },
+  "steps": [
+    {
+      "global_step": 1,
+      "loss": 0.452,
+      "grad_norm": 1.14,
+      "learning_rate": 5e-8,
+      "step_seconds": 48.3
+    },
+    {
+      "global_step": 2,
+      "loss": 0.454,
+      "grad_norm": 1.07,
+      "learning_rate": 1e-7,
+      "step_seconds": 24.5
+    }
+  ],
+  "checkpoint": {
+    "directory": "results/pi05_libero_four_suite_fewshot_smoke/seed42_k5_7gpu_2step_retry6/checkpoints/global_step_2",
+    "full_weights": "actor/model_state_dict/full_weights.pt",
+    "full_weights_bytes": 8526557589,
+    "dcp_shard_count": 7,
+    "dcp_shards_bytes": 11779318216
+  },
+  "assets": {
+    "manifest": "datasets/derived/pi05_libero_four_suite_fewshot/seed42_k5/manifest.json",
+    "norm_stats": "datasets/derived/pi05_libero_four_suite_fewshot/seed42_k5/norm_stats.json",
+    "paligemma_tokenizer": "datasets/openpi/big_vision/paligemma_tokenizer.model",
+    "paligemma_tokenizer_sha256": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6",
+    "log": "logs/pi05_libero_four_suite_fewshot/smoke_7gpu_2step_retry6.log",
+    "tensorboard": "results/pi05_libero_four_suite_fewshot_smoke/tensorboard/events.out.tfevents.1786452682.dev-wuyn-3-q1cb-pod-0.4082943.0"
+  },
+  "assertions": {
+    "libero_90_rejected": true,
+    "five_episodes_selected_for_each_of_40_tasks": true,
+    "real_lerobot_v3_frames_decoded": true,
+    "openpi_transforms_finite": true,
+    "all_seven_gpu_ranks_started": true,
+    "two_forward_backward_optimizer_steps_completed": true,
+    "all_metrics_finite": true,
+    "checkpoint_saved": true,
+    "process_exit_code_zero": true,
+    "unit_tests_passed": 3,
+    "ruff_passed": true,
+    "ray_processes_after_run": 0,
+    "gpu_compute_processes_after_run": 0,
+    "nccl_shm_segments_after_run": 0
+  },
+  "compatibility_note": "The installed OpenPI implementation directly invokes shared embeddings and q/k/v projections. Nested FULL_SHARD releases those child FlatParameter storages before the direct calls. The dedicated opt-in config therefore uses RLinf's existing FSDP1 NO_SHARD compatibility path; all seven ranks still perform data-parallel all-reduce, while generic RLinf configurations remain unchanged.",
+  "full_training_started": false
+}

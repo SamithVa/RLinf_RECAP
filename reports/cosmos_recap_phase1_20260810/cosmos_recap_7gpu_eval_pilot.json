@@ -1,0 +1,479 @@
+{
+  "checkpoint_path": "/private/Projects/RLinf/results/cosmos_recap_ablation_full_20260811/cosmos_recap/cosmos_recap/checkpoints/global_step_2000/actor/model_state_dict/full_weights.pt",
+  "eval_seed": 195,
+  "metrics": {
+    "episode_len": 10.0,
+    "num_trajectories": 28,
+    "return": 0.0,
+    "reward": 0.0,
+    "success_at_end": 0.0,
+    "success_once": 0.0
+  },
+  "model_path": "/private/Projects/RLinf/model/pi05_true_base_starvla",
+  "online_cosmos": {
+    "aggregate_gpu_seconds": 41.483585476875305,
+    "enabled": true,
+    "max_worker_seconds": 6.372354686260223,
+    "query_batches": 14,
+    "query_samples": 56,
+    "seconds_per_sample": 0.740778312087059,
+    "value_max": 0.2136959731578827,
+    "value_mean": 0.09255147565688406,
+    "value_min": 0.01965278387069702,
+    "worker_count": 7,
+    "workers": [
+      {
+        "enabled": true,
+        "latency_max_seconds": 4.100697640329599,
+        "latency_min_seconds": 2.271657045930624,
+        "latency_per_sample_seconds": 0.7965443357825279,
+        "latency_seconds": 6.372354686260223,
+        "query_batches": 2,
+        "query_samples": 8,
+        "rank": 0,
+        "runtime": {
+          "assets": {
+            "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+            "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+            "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+            "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+          },
+          "available_tasks": 40,
+          "cuda_available": true,
+          "cuda_device_count": 1,
+          "cuda_device_name": "NVIDIA L20",
+          "cuda_memory_allocated_bytes": 4246149120,
+          "cuda_version": "12.8",
+          "cuda_visible_devices": "0",
+          "load_seconds": 24.389521431177855,
+          "parameter_count": 1956413440,
+          "parent_pid": 3686692,
+          "pid": 3698886,
+          "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+          "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+          "python_version": "3.10.14",
+          "ready": true,
+          "torch_version": "2.7.0+cu128",
+          "transport": "unix-socket/pickle-v4"
+        },
+        "shutdown": {
+          "pid": 3698886,
+          "shutdown": true,
+          "was_ready": true
+        },
+        "value_max": 0.11243948340415955,
+        "value_mean": 0.0845940038561821,
+        "value_min": 0.0648527443408966
+      },
+      {
+        "enabled": true,
+        "latency_max_seconds": 3.8575862012803555,
+        "latency_min_seconds": 2.2752973586320877,
+        "latency_per_sample_seconds": 0.7666104449890554,
+        "latency_seconds": 6.132883559912443,
+        "query_batches": 2,
+        "query_samples": 8,
+        "rank": 1,
+        "runtime": {
+          "assets": {
+            "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+            "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+            "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+            "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+          },
+          "available_tasks": 40,
+          "cuda_available": true,
+          "cuda_device_count": 1,
+          "cuda_device_name": "NVIDIA L20",
+          "cuda_memory_allocated_bytes": 4246149120,
+          "cuda_version": "12.8",
+          "cuda_visible_devices": "1",
+          "load_seconds": 23.785353608429432,
+          "parameter_count": 1956413440,
+          "parent_pid": 3686694,
+          "pid": 3698760,
+          "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+          "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+          "python_version": "3.10.14",
+          "ready": true,
+          "torch_version": "2.7.0+cu128",
+          "transport": "unix-socket/pickle-v4"
+        },
+        "shutdown": {
+          "pid": 3698760,
+          "shutdown": true,
+          "was_ready": true
+        },
+        "value_max": 0.2136959731578827,
+        "value_mean": 0.12609992548823357,
+        "value_min": 0.0780724585056305
+      },
+      {
+        "enabled": true,
+        "latency_max_seconds": 3.7601343505084515,
+        "latency_min_seconds": 2.2552232705056667,
+        "latency_per_sample_seconds": 0.7519197026267648,
+        "latency_seconds": 6.015357621014118,
+        "query_batches": 2,
+        "query_samples": 8,
+        "rank": 2,
+        "runtime": {
+          "assets": {
+            "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+            "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+            "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+            "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+          },
+          "available_tasks": 40,
+          "cuda_available": true,
+          "cuda_device_count": 1,
+          "cuda_device_name": "NVIDIA L20",
+          "cuda_memory_allocated_bytes": 4246149120,
+          "cuda_version": "12.8",
+          "cuda_visible_devices": "2",
+          "load_seconds": 25.432247571647167,
+          "parameter_count": 1956413440,
+          "parent_pid": 3686695,
+          "pid": 3698759,
+          "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+          "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+          "python_version": "3.10.14",
+          "ready": true,
+          "torch_version": "2.7.0+cu128",
+          "transport": "unix-socket/pickle-v4"
+        },
+        "shutdown": {
+          "pid": 3698759,
+          "shutdown": true,
+          "was_ready": true
+        },
+        "value_max": 0.09573781490325928,
+        "value_mean": 0.06347455456852913,
+        "value_min": 0.01971188187599182
+      },
+      {
+        "enabled": true,
+        "latency_max_seconds": 3.643192209303379,
+        "latency_min_seconds": 2.3072601556777954,
+        "latency_per_sample_seconds": 0.7438065456226468,
+        "latency_seconds": 5.9504523649811745,
+        "query_batches": 2,
+        "query_samples": 8,
+        "rank": 3,
+        "runtime": {
+          "assets": {
+            "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+            "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+            "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+            "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+          },
+          "available_tasks": 40,
+          "cuda_available": true,
+          "cuda_device_count": 1,
+          "cuda_device_name": "NVIDIA L20",
+          "cuda_memory_allocated_bytes": 4246149120,
+          "cuda_version": "12.8",
+          "cuda_visible_devices": "3",
+          "load_seconds": 25.025301281362772,
+          "parameter_count": 1956413440,
+          "parent_pid": 3686697,
+          "pid": 3698924,
+          "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+          "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+          "python_version": "3.10.14",
+          "ready": true,
+          "torch_version": "2.7.0+cu128",
+          "transport": "unix-socket/pickle-v4"
+        },
+        "shutdown": {
+          "pid": 3698924,
+          "shutdown": true,
+          "was_ready": true
+        },
+        "value_max": 0.17828768491744995,
+        "value_mean": 0.10478389263153076,
+        "value_min": 0.07661935687065125
+      },
+      {
+        "enabled": true,
+        "latency_max_seconds": 3.5075436010956764,
+        "latency_min_seconds": 2.2749104611575603,
+        "latency_per_sample_seconds": 0.7228067577816546,
+        "latency_seconds": 5.782454062253237,
+        "query_batches": 2,
+        "query_samples": 8,
+        "rank": 4,
+        "runtime": {
+          "assets": {
+            "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+            "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+            "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+            "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+          },
+          "available_tasks": 40,
+          "cuda_available": true,
+          "cuda_device_count": 1,
+          "cuda_device_name": "NVIDIA L20",
+          "cuda_memory_allocated_bytes": 4246149120,
+          "cuda_version": "12.8",
+          "cuda_visible_devices": "4",
+          "load_seconds": 23.9483445212245,
+          "parameter_count": 1956413440,
+          "parent_pid": 3686699,
+          "pid": 3698867,
+          "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+          "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+          "python_version": "3.10.14",
+          "ready": true,
+          "torch_version": "2.7.0+cu128",
+          "transport": "unix-socket/pickle-v4"
+        },
+        "shutdown": {
+          "pid": 3698867,
+          "shutdown": true,
+          "was_ready": true
+        },
+        "value_max": 0.09111693501472473,
+        "value_mean": 0.053860582411289215,
+        "value_min": 0.01965278387069702
+      },
+      {
+        "enabled": true,
+        "latency_max_seconds": 3.3862603195011616,
+        "latency_min_seconds": 2.2744140923023224,
+        "latency_per_sample_seconds": 0.7075843014754355,
+        "latency_seconds": 5.660674411803484,
+        "query_batches": 2,
+        "query_samples": 8,
+        "rank": 5,
+        "runtime": {
+          "assets": {
+            "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+            "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+            "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+            "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+          },
+          "available_tasks": 40,
+          "cuda_available": true,
+          "cuda_device_count": 1,
+          "cuda_device_name": "NVIDIA L20",
+          "cuda_memory_allocated_bytes": 4246149120,
+          "cuda_version": "12.8",
+          "cuda_visible_devices": "5",
+          "load_seconds": 25.303920969367027,
+          "parameter_count": 1956413440,
+          "parent_pid": 3686700,
+          "pid": 3698761,
+          "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+          "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+          "python_version": "3.10.14",
+          "ready": true,
+          "torch_version": "2.7.0+cu128",
+          "transport": "unix-socket/pickle-v4"
+        },
+        "shutdown": {
+          "pid": 3698761,
+          "shutdown": true,
+          "was_ready": true
+        },
+        "value_max": 0.11564084887504578,
+        "value_mean": 0.09517613425850868,
+        "value_min": 0.07588610053062439
+      },
+      {
+        "enabled": true,
+        "latency_max_seconds": 3.292852409183979,
+        "latency_min_seconds": 2.276556361466646,
+        "latency_per_sample_seconds": 0.6961760963313282,
+        "latency_seconds": 5.569408770650625,
+        "query_batches": 2,
+        "query_samples": 8,
+        "rank": 6,
+        "runtime": {
+          "assets": {
+            "dataset_statistics": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_dataset_statistics.json",
+            "policy_checkpoint": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/Cosmos-Policy-LIBERO-Predict2-2B.pt",
+            "text_embeddings": "/private/data/models/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/libero_t5_embeddings.pkl",
+            "tokenizer_checkpoint": "/private/data/models/nvidia/Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth"
+          },
+          "available_tasks": 40,
+          "cuda_available": true,
+          "cuda_device_count": 1,
+          "cuda_device_name": "NVIDIA L20",
+          "cuda_memory_allocated_bytes": 4246149120,
+          "cuda_version": "12.8",
+          "cuda_visible_devices": "6",
+          "load_seconds": 24.2500628978014,
+          "parameter_count": 1956413440,
+          "parent_pid": 3686702,
+          "pid": 3698704,
+          "python_executable": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+          "python_prefix": "/private/Projects/RLinf/.venv/cosmos",
+          "python_version": "3.10.14",
+          "ready": true,
+          "torch_version": "2.7.0+cu128",
+          "transport": "unix-socket/pickle-v4"
+        },
+        "shutdown": {
+          "pid": 3698704,
+          "shutdown": true,
+          "was_ready": true
+        },
+        "value_max": 0.13920655846595764,
+        "value_mean": 0.11987123638391495,
+        "value_min": 0.0856020450592041
+      }
+    ]
+  },
+  "resolved_config": {
+    "cluster": {
+      "component_placement": {
+        "env": "0",
+        "rollout": "0-6"
+      },
+      "num_nodes": 1,
+      "tracer": {
+        "enable": false
+      }
+    },
+    "env": {
+      "eval": {
+        "auto_reset": true,
+        "env_type": "libero",
+        "group_size": 1,
+        "ignore_terminations": true,
+        "init_params": {
+          "camera_heights": 256,
+          "camera_widths": 256
+        },
+        "is_eval": true,
+        "max_episode_steps": 10,
+        "max_steps_per_rollout_epoch": 10,
+        "reset_gripper_open": true,
+        "reuse_env_on_reset": true,
+        "reward_coef": 5.0,
+        "rollout_epoch": 1,
+        "seed": 0,
+        "task_suite_name": "libero_10",
+        "total_num_envs": 28,
+        "use_fixed_reset_state_ids": true,
+        "use_ordered_reset_state_ids": true,
+        "use_rel_reward": true,
+        "video_cfg": {
+          "info_on_video": true,
+          "save_video": false,
+          "video_base_dir": "/private/Projects/RLinf/results/cosmos_recap_ablation_eval/pilot_7gpu/video/eval"
+        }
+      },
+      "group_name": "CosmosReCapPilotEnv"
+    },
+    "rollout": {
+      "enable_offload": false,
+      "execution_action_chunks": 5,
+      "generation_backend": "huggingface",
+      "group_name": "CosmosReCapPilotRollout",
+      "model": {
+        "action_dim": 7,
+        "add_value_head": false,
+        "is_lora": false,
+        "lora_rank": 32,
+        "model_path": "/private/Projects/RLinf/model/pi05_true_base_starvla",
+        "model_type": "cfg_model",
+        "num_action_chunks": 5,
+        "num_steps": 10,
+        "openpi": {
+          "action_chunk": 10,
+          "action_env_dim": 7,
+          "add_value_head": false,
+          "cfgrl_guidance_scale": 1.5,
+          "checkpoint_format": "starvla_pi05",
+          "checkpoint_variant": "fp32",
+          "config_name": "pi05_libero",
+          "cosmos_conditioning_enabled": true,
+          "cosmos_dropout_prob": 0.0,
+          "cosmos_hidden_dim": 512,
+          "cosmos_latent_channels": 16,
+          "cosmos_latent_resolution": 28,
+          "cosmos_mask_observation_images": false,
+          "cosmos_patch_size": 7,
+          "cosmos_visual_indices": [
+            1,
+            2
+          ],
+          "detach_critic_input": null,
+          "dsrl_action_noise_dim": 32,
+          "dsrl_agg_q": "mean",
+          "dsrl_hidden_dims": [
+            128,
+            128,
+            128
+          ],
+          "dsrl_image_latent_dim": 64,
+          "dsrl_num_q_heads": 10,
+          "dsrl_state_dim": 8,
+          "dsrl_state_latent_dim": 64,
+          "guidance_type": "positive",
+          "noise_level": 0.5,
+          "noise_method": "flow_sde",
+          "num_images_in_input": 2,
+          "num_steps": 10,
+          "positive_only_conditional": true,
+          "starvla_routing_compat": true,
+          "train_expert_only": true,
+          "unconditional_prob": 0.1,
+          "use_dsrl": false,
+          "value_after_vlm": false,
+          "value_vlm_mode": "mean_token"
+        },
+        "openpi_data": {
+          "norm_stats_path": "/private/Projects/RLinf/datasets/derived/cosmos_recap/libero_10/norm_stats.json"
+        },
+        "precision": null,
+        "use_proprio": true
+      },
+      "online_cosmos": {
+        "allow_dormant_projector": false,
+        "base_model_dir": "/private/Projects/RLinf/model/Cosmos-Predict2-2B-Video2World",
+        "deterministic_tokenizer": true,
+        "enabled": true,
+        "num_denoising_steps": 5,
+        "policy_dir": "/private/Projects/RLinf/model/Cosmos-Policy-LIBERO-Predict2-2B",
+        "python_interpreter_path": "/private/Projects/RLinf/.venv/cosmos/bin/python",
+        "request_timeout_seconds": 600,
+        "reverse_openpi_horizontal_flip": true,
+        "seed": 195,
+        "startup_timeout_seconds": 240
+      },
+      "pipeline_stage_num": 1,
+      "recompute_logprobs": false
+    },
+    "runner": {
+      "ckpt_path": "/private/Projects/RLinf/results/cosmos_recap_ablation_full_20260811/cosmos_recap/cosmos_recap/checkpoints/global_step_2000/actor/model_state_dict/full_weights.pt",
+      "eval_seed": 195,
+      "logger": {
+        "experiment_name": "cosmos_recap_7gpu_pilot",
+        "log_path": "/private/Projects/RLinf/results/cosmos_recap_ablation_eval/pilot_7gpu",
+        "logger_backends": [
+          "tensorboard"
+        ],
+        "project_name": "rlinf"
+      },
+      "max_epochs": 1,
+      "max_steps": -1,
+      "only_eval": true,
+      "overlap_env_bootstrap": false,
+      "per_worker_log": false,
+      "per_worker_log_path": null,
+      "result_path": "/private/Projects/RLinf/reports/cosmos_recap_phase1_20260810/cosmos_recap_7gpu_eval_pilot.json",
+      "resume_dir": null,
+      "save_interval": -1,
+      "task_type": "embodied_eval",
+      "val_check_interval": -1,
+      "weight_sync_interval": 1
+    }
+  },
+  "schema_version": "rlinf.cosmos-recap-online-eval.v1",
+  "started_at_unix": 1786440301.5857372,
+  "status": "passed",
+  "wall_seconds": 130.79907454177737
+}

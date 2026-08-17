@@ -1,0 +1,28 @@
+defaults:
+  - env/libero_10@env.eval
+  - model/pi0_5@rollout.model
+  - cosmos_recap_eval/common
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:EMBODIED_PATH}/config/
+
+runner:
+  ckpt_path: ${oc.env:RLINF_COSMOS_ONLY_CKPT,/path/to/cosmos_only/full_weights.pt}
+  result_path: ${runner.logger.log_path}/cosmos_only/eval_result.json
+  logger:
+    experiment_name: cosmos_only
+
+rollout:
+  online_cosmos:
+    enabled: true
+  model:
+    openpi:
+      cfgrl_guidance_scale: 0.0
+      guidance_type: no_guide
+      cosmos_conditioning_enabled: true

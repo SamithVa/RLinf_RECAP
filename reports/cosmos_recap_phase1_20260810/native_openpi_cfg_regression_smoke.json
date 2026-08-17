@@ -1,0 +1,115 @@
+{
+  "status": "passed",
+  "date": "2026-08-11",
+  "purpose": "Verify that the PI0.5/Cosmos migration preserves RLinf's native OpenPI embodied and native OpenPI-CFG paths when all migration features are disabled.",
+  "environment": {
+    "python": "/private/Projects/RLinf/.venv/bin/python",
+    "python_version": "3.11.14",
+    "torch": "2.6.0+cu124",
+    "ray": "2.56.1",
+    "device": "NVIDIA L20"
+  },
+  "checkpoint": {
+    "path": "/private/data/models/RLinf-Pi05-LIBERO-SFT",
+    "safetensors_keys": 812,
+    "native_norm_stats": "/private/data/models/RLinf-Pi05-LIBERO-SFT/physical-intelligence/libero/norm_stats.json"
+  },
+  "ci_preflight": {
+    "skill_driver": ".codex/skills/test-install/driver.py",
+    "resolved_job": "embodied-openpi-maniskill-libero-test",
+    "config": "libero_spatial_ppo_openpi05",
+    "dry_run_completed": true,
+    "staged_ci_path": "/workspace/dataset/RLinf-Pi05-SFT",
+    "staged_ci_path_present": false,
+    "local_equivalent_used": "/private/data/models/RLinf-Pi05-LIBERO-SFT",
+    "only_model_path_overrides_applied": true
+  },
+  "native_openpi_embodied": {
+    "status": "passed",
+    "entrypoint": "tests/e2e_tests/embodied/run.sh",
+    "config": "tests/e2e_tests/embodied/libero_spatial_ppo_openpi05.yaml",
+    "checkpoint_format": "implicit native default",
+    "world_size": 2,
+    "torch_compile": true,
+    "torch_compile_mode": "max-autotune",
+    "max_steps": 1,
+    "trajectories": 16,
+    "episode_length": 10.0,
+    "metrics": {
+      "advantages_mean": -7.450580596923828e-08,
+      "returns_mean": -0.007349852938205004,
+      "actor_approx_kl": -0.0012343302369117737,
+      "actor_grad_norm": 30.53339385986328,
+      "actor_policy_loss_abs": 0.8282732367515564,
+      "actor_total_loss": 0.14925025403499603,
+      "critic_value_loss": 0.14925025403499603,
+      "generate_rollouts_seconds": 523.7153930664062,
+      "actor_training_seconds": 2.9999704360961914,
+      "weight_sync_seconds": 4.000327110290527,
+      "step_seconds": 530.8514404296875
+    },
+    "notes": {
+      "critic_warmup": "The unchanged CI config uses critic_warmup_steps=5, so step 1 trains the value head and intentionally reports zero policy loss.",
+      "compile_time": "The first max-autotune rollout includes TorchInductor compilation and autotuning; out-of-resource candidates were discarded and valid kernels completed."
+    },
+    "artifacts": {
+      "log_dir": "/private/Projects/RLinf/logs/native_openpi_e2e_20260810",
+      "tensorboard_event": "/private/Projects/RLinf/logs/native_openpi_e2e_20260810/tensorboard/events.out.tfevents.1786377511.dev-wuyn-3-q1cb-pod-0.2823379.0"
+    }
+  },
+  "native_openpi_cfg": {
+    "status": "passed",
+    "entrypoint": "examples/offline_rl/policy_optimization/cfg_rl/train_cfg.py",
+    "base_config": "examples/offline_rl/config/cosmos_recap_cfg_openpi.yaml",
+    "runner": "rlinf.runners.sft_runner.SFTRunner",
+    "worker": "rlinf.workers.sft.fsdp_cfg_worker.FSDPCfgWorker",
+    "world_size": 1,
+    "max_steps": 1,
+    "checkpoint_format": "native",
+    "cosmos_conditioning_enabled": false,
+    "starvla_routing_compat": false,
+    "include_cosmos_fields": false,
+    "action_head_lr_override": null,
+    "cosmos_projector_lr_override": null,
+    "delegated_to_original_optimizer": true,
+    "training_sample_source": {
+      "episode_id": 445,
+      "frames": 341,
+      "positive_label_ratio_in_sampled_batch": 1.0
+    },
+    "metrics": {
+      "loss": 0.45054179430007935,
+      "gradient_norm": 1.5432350635528564,
+      "learning_rate": 9.999999747378752e-06,
+      "conditional_ratio": 1.0,
+      "unconditional_ratio": 0.0,
+      "conditional_loss": 0.45054179430007935,
+      "training_seconds": 3.7536323070526123,
+      "step_seconds": 3.7784483432769775
+    },
+    "artifacts": {
+      "log_dir": "/private/Projects/RLinf/logs/cfg_rl/cosmos_recap_cfg_openpi-20260811-11:06:31",
+      "run_log": "/private/Projects/RLinf/logs/cfg_rl/cosmos_recap_cfg_openpi-20260811-11:06:31/run_cfg_rl.log",
+      "tensorboard_event": "/private/Projects/RLinf/logs/cfg_rl/cosmos_recap_cfg_openpi-20260811-11:06:31/tensorboard/events.out.tfevents.1786417720.dev-wuyn-3-q1cb-pod-0.2866934.0"
+    }
+  },
+  "assertions": {
+    "native_openpi_checkpoint_loaded": true,
+    "native_openpi_norm_stats_loaded": true,
+    "libero_rollout_completed": true,
+    "gae_and_actor_critic_training_completed": true,
+    "actor_to_rollout_weight_sync_completed": true,
+    "native_cfg_checkpoint_loaded": true,
+    "native_cfg_forward_backward_completed": true,
+    "native_cfg_nonzero_lr_optimizer_step_completed": true,
+    "cosmos_prefix_not_consumed_by_native_cfg": true,
+    "module_specific_optimizer_not_enabled": true,
+    "ray_processes_cleaned_up": true,
+    "gpu_processes_cleaned_up": true
+  },
+  "diagnostic_notes": {
+    "hydra_override": "An initial diagnostic was rejected before Worker startup because a new structured key lacked the '+' prefix; the corrected run is the one recorded above.",
+    "warmup": "A prior valid one-step diagnostic completed backward with lr=0 because it retained 500 warmup steps; the recorded final run sets warmup to zero and proves a nonzero-lr optimizer step.",
+    "launcher_exit_code": "run_cfg_rl.sh pipes through tee without pipefail, so TensorBoard metrics and the run log—not the shell pipeline status alone—were used as acceptance evidence."
+  }
+}

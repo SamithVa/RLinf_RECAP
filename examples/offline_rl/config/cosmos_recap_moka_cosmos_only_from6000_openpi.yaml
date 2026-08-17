@@ -1,0 +1,43 @@
+# Single-task Cosmos-only ablation for "put both moka pots on the stove".
+#
+# The LeRobot source is selected by description because task ids are not shared
+# with the Cosmos-policy source or the LIBERO simulator.  Cosmos values are
+# intentionally replaced by the neutral 0.5 value for this StarVLA ablation;
+# the future visual tokens remain frame-aligned and trainable through RLinf's
+# Cosmos prefix projector.
+
+defaults:
+  - cosmos_recap_cosmos_only_openpi
+  - _self_
+
+runner:
+  logger:
+    experiment_name: cosmos_recap_moka_cosmos_only_from6000_openpi
+
+cluster:
+  component_placement:
+    actor: 0-6
+
+actor:
+  global_batch_size: 28
+  model:
+    model_path: ${oc.env:PI05_FEWSHOT_BASELINE_DIR,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000}
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/libero_10/norm_stats.json
+    openpi:
+      checkpoint_format: native
+      checkpoint_variant: fp32
+
+data:
+  num_workers: 0
+  train_data_paths:
+    - dataset_path: ${oc.env:REPO_PATH}/datasets/LIBERO_LeRobot_v3/libero_10
+      type: cosmos_lerobot
+      cache_dir: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/cosmos_lerobot_moka_v1
+      task_description: put both moka pots on the stove
+      include_cosmos: true
+      cosmos_value_override: 0.5
+      verify_cache: true
+      max_open_files: 8
+      max_episodes: 0
+      weight: 1.0

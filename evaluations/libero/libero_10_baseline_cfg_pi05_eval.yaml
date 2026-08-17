@@ -1,0 +1,31 @@
+defaults:
+  - env/libero_10@env.eval
+  - model/pi0_5@rollout.model
+  - cosmos_recap_eval/common
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:EMBODIED_PATH}/config/
+
+runner:
+  ckpt_path: ${oc.env:RLINF_BASELINE_CKPT,/path/to/baseline/full_weights.pt}
+  result_path: ${runner.logger.log_path}/baseline/eval_result.json
+  logger:
+    experiment_name: baseline
+
+rollout:
+  online_cosmos:
+    enabled: false
+    # Training keeps an unused zero-LR projector so all four FSDP arms have the
+    # same parameter topology. It remains dormant during this evaluation.
+    allow_dormant_projector: true
+  model:
+    openpi:
+      cfgrl_guidance_scale: 0.0
+      guidance_type: no_guide
+      cosmos_conditioning_enabled: true

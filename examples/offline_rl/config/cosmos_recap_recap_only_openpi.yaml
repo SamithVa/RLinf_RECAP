@@ -1,0 +1,44 @@
+# PI0.5 + RECAP positive-prompt CFG, without Cosmos prefix tokens.
+#
+# This arm uses the same rollout frames and binary advantages as the combined
+# arm while omitting future latent/value fields from the training batch.
+
+defaults:
+  - cosmos_recap_cfg_openpi
+  - _self_
+
+runner:
+  logger:
+    experiment_name: cosmos_recap_recap_only_openpi
+
+data:
+  train_data_paths:
+    - dataset_path: ${oc.env:REPO_PATH}/datasets/LIBERO-Cosmos-Policy
+      type: cosmos_recap
+      cache_dir: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/rollout_cache_v1
+      advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/advantages
+      suite: libero_10
+      outcome: all
+      episode_split: train
+      include_cosmos: false
+      verify_cache_sha256: true
+      max_open_files: 8
+      max_episodes: 0
+      weight: 1.0
+
+actor:
+  model:
+    openpi:
+      cfgrl_guidance_scale: 1.5
+      unconditional_prob: 0.1
+      guidance_type: positive
+      positive_only_conditional: true
+      starvla_routing_compat: true
+      # Keep the model topology identical across all four arms. This projector
+      # is dormant because the dataset provides no Cosmos inputs and its LR is
+      # zero, so only RECAP prompt routing affects this arm.
+      cosmos_conditioning_enabled: true
+      cosmos_dropout_prob: 0.0
+
+  optim:
+    cosmos_prefix_projector_lr: 0.0

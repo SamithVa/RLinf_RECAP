@@ -1,0 +1,19 @@
+defaults:
+  - env/libero_10@env.eval
+  - model/pi0_5@rollout.model
+  - common
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:EMBODIED_PATH}/config/
+
+env:
+  eval:
+    task_suite_name: libero_10
+    max_episode_steps: 520
+    max_steps_per_rollout_epoch: 4680

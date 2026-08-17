@@ -44,6 +44,7 @@ from rlinf.utils.distributed import all_reduce_dict
 from rlinf.utils.metric_utils import append_to_dict
 from rlinf.utils.placement import HybridComponentPlacement
 from rlinf.utils.pytree import register_pytree_dataclasses
+from rlinf.utils.utils import warmup_optimizer_state
 from rlinf.workers.sft.fsdp_sft_worker import FSDPSftWorker
 
 # Suppress libdav1d/ffmpeg verbose logging
@@ -91,6 +92,113 @@ class FSDPCfgWorker(FSDPSftWorker):
         self.global_step = 0
         self._data_epoch = 0
         self._data_iter_offset = 0
+
+    def build_optimizer(self, model, enable_critic_warmup: bool = False):
+        """Build the optimizer, optionally using StarVLA-compatible LR groups.
+
+        The default path delegates to RLinf's shared FSDP optimizer unchanged.
+        Separate action-head and Cosmos-projector learning rates are enabled only
+        when either corresponding optional config field is present.
+        """
+        optim_cfg = self._cfg.optim
+        action_head_lr = optim_cfg.get("action_head_lr")
+        cosmos_projector_lr = optim_cfg.get("cosmos_prefix_projector_lr")
+        if action_head_lr is None and cosmos_projector_lr is None:
+            return super().build_optimizer(model, enable_critic_warmup)
+        if enable_critic_warmup:
+            raise ValueError(
+                "CFG module-specific learning rates are incompatible with "
+                "critic_warmup_steps."
+            )
+
+        base_params = []
+        action_head_params = []
+        cosmos_projector_params = []
+        action_head_patterns = (
+            "paligemma_with_expert.gemma_expert",
+            "state_proj",
+            "action_in_proj",
+            "action_out_proj",
+            "action_time_mlp_in",
+            "action_time_mlp_out",
+            "time_mlp_in",
+            "time_mlp_out",
+        )
+        for name, param in model.named_parameters():
+            if not param.requires_grad:
+                continue
+            if "cosmos_prefix_projector" in name:
+                cosmos_projector_params.append(param)
+            elif any(pattern in name for pattern in action_head_patterns):
+                action_head_params.append(param)
+            else:
+                base_params.append(param)
+
+        betas = (optim_cfg.adam_beta1, optim_cfg.adam_beta2)
+        param_groups = []
+        group_specs = (
+            ("base", base_params, optim_cfg.lr),
+            (
+                "action_head",
+                action_head_params,
+                action_head_lr if action_head_lr is not None else optim_cfg.lr,
+            ),
+            (
+                "cosmos_prefix_projector",
+                cosmos_projector_params,
+                cosmos_projector_lr
+                if cosmos_projector_lr is not None
+                else optim_cfg.lr,
+            ),
+        )
+        for group_name, params, lr in group_specs:
+            if not params:
+                continue
+            param_groups.append(
+                {
+                    "name": group_name,
+                    "params": params,
+                    "lr": float(lr),
+                    "betas": betas,
+                }
+            )
+            self._logger.info(
+                "[FSDP][CFG] Optimizer group %s: lr=%s, tensors=%d, params=%d",
+                group_name,
+                lr,
+                len(params),
+                sum(param.numel() for param in params),
+            )
+        if not param_groups:
+            raise ValueError("CFG optimizer found no trainable parameters.")
+        if cosmos_projector_lr is not None and not cosmos_projector_params:
+            raise ValueError(
+                "cosmos_prefix_projector_lr is configured, but the model has no "
+                "trainable Cosmos projector parameters."
+            )
+
+        all_params = [param for group in param_groups for param in group["params"]]
+        use_fused_adamw = (
+            self._cfg.fsdp_config.get("sharding_strategy", "full_shard") == "no_shard"
+            and Worker.torch_device_type == "cuda"
+            and Worker.torch_platform.is_available()
+            and not any(param.dim() == 0 for param in all_params)
+        )
+        optimizer_kwargs = {
+            "eps": optim_cfg.get("adam_eps", 1e-8),
+            "weight_decay": optim_cfg.get("weight_decay", 1e-2),
+        }
+        try:
+            optimizer = torch.optim.AdamW(
+                param_groups,
+                fused=use_fused_adamw,
+                **optimizer_kwargs,
+            )
+        except (RuntimeError, TypeError):
+            optimizer = torch.optim.AdamW(param_groups, **optimizer_kwargs)
+
+        warmup_optimizer_state(optimizer)
+        return optimizer
 
     @staticmethod
     def _load_advantages_lookup(
@@ -153,11 +261,13 @@ class FSDPCfgWorker(FSDPSftWorker):
             )
 
         first_path = datasets_config[0]["dataset_path"]
+        first_dataset_type = str(datasets_config[0].get("type", "sft"))
         config = get_openpi_config(
             openpi_cfg.config_name,
             model_path=self.cfg.actor.model.model_path,
             batch_size=self.cfg.actor.micro_batch_size * self._world_size,
-            repo_id=first_path,
+            repo_id=first_path if first_dataset_type != "cosmos_recap" else None,
+            data_kwargs=self.cfg.actor.model.get("openpi_data"),
         )
         data_config = config.data.create(config.assets_dirs, config.model)
 
@@ -167,9 +277,96 @@ class FSDPCfgWorker(FSDPSftWorker):
         datasets_with_weights = []
         for ds_config in datasets_config:
             data_path = ds_config["dataset_path"]
-            dataset_root = resolve_lerobot_dataset_root(data_path)
             episodes = ds_config.get("episodes")
             weight = ds_config.get("weight", 1.0)
+
+            dataset_type = str(ds_config.get("type", "sft"))
+            if dataset_type in {"cosmos_recap", "cosmos_lerobot"}:
+                from rlinf.data.cosmos_recap import (
+                    CosmosLeRobotTrainingDataset,
+                    CosmosReCapRolloutDataset,
+                    PreserveCosmosReCapFieldsDataset,
+                )
+
+                include_cosmos = bool(ds_config.get("include_cosmos", True))
+                cosmos_enabled = bool(
+                    openpi_cfg.get("cosmos_conditioning_enabled", False)
+                )
+                if include_cosmos and not cosmos_enabled:
+                    raise ValueError(
+                        "Cosmos rollout data includes latent/value fields, but "
+                        "actor.model.openpi.cosmos_conditioning_enabled is false."
+                    )
+                if dataset_type == "cosmos_lerobot":
+                    base_dataset = CosmosLeRobotTrainingDataset(
+                        dataset_dir=data_path,
+                        cache_dir=ds_config.get("cache_dir"),
+                        action_horizon=config.model.action_horizon,
+                        task_ids=ds_config.get("task_ids"),
+                        task_description=ds_config.get("task_description"),
+                        include_cosmos=include_cosmos,
+                        cosmos_value_override=ds_config.get(
+                            "cosmos_value_override"
+                        ),
+                        verify_cache=ds_config.get("verify_cache", True),
+                        max_open_files=ds_config.get("max_open_files", 8),
+                        max_episodes=ds_config.get("max_episodes", 0),
+                    )
+                else:
+                    dataset_advantage_tag = ds_config.get(
+                        "advantage_tag",
+                        advantage_tag,
+                    )
+                    if not dataset_advantage_tag:
+                        raise ValueError(
+                            "Cosmos RECAP data requires data.advantage_tag or a "
+                            "per-dataset advantage_tag."
+                        )
+                    base_dataset = CosmosReCapRolloutDataset(
+                        source_dir=data_path,
+                        cache_dir=ds_config["cache_dir"],
+                        advantage_dir=ds_config["advantage_dir"],
+                        advantage_tag=dataset_advantage_tag,
+                        action_horizon=config.model.action_horizon,
+                        suite=ds_config.get("suite", "libero_10"),
+                        outcome=ds_config.get("outcome", "all"),
+                        episode_split=ds_config.get("episode_split", "train"),
+                        task_ids=ds_config.get("task_ids"),
+                        episode_ids=ds_config.get("episode_ids", episodes),
+                        source_names=ds_config.get("source_names"),
+                        task_description=ds_config.get("task_description"),
+                        include_cosmos=include_cosmos,
+                        verify_cache_sha256=ds_config.get(
+                            "verify_cache_sha256",
+                            True,
+                        ),
+                        max_open_files=ds_config.get("max_open_files", 8),
+                        max_episodes=ds_config.get("max_episodes", 0),
+                    )
+                transforms_list = [
+                    *data_config.repack_transforms.inputs,
+                    *data_config.data_transforms.inputs,
+                    transforms.Normalize(
+                        norm_stats,
+                        use_quantiles=data_config.use_quantile_norm,
+                    ),
+                    *model_transforms,
+                ]
+                final_dataset = PreserveCosmosReCapFieldsDataset(
+                    base_dataset,
+                    transforms_list,
+                    include_cosmos=include_cosmos,
+                )
+                datasets_with_weights.append((final_dataset, weight))
+                if self._rank == 0:
+                    self.log_info(
+                        f"Loaded Cosmos RECAP dataset: {data_path} "
+                        f"({len(final_dataset)} samples, weight={weight}, "
+                        f"include_cosmos={include_cosmos})"
+                    )
+                continue
+
+            dataset_root = resolve_lerobot_dataset_root(data_path)
 
             dataset_meta = lerobot_dataset.LeRobotDatasetMetadata(
                 data_path, root=dataset_root
