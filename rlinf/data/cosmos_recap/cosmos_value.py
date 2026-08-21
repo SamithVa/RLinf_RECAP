@@ -71,9 +71,7 @@ class CosmosValuePaths:
         policy_root = Path(policy_dir).expanduser().resolve()
         base_root = Path(base_model_dir).expanduser().resolve()
         paths = cls(
-            policy_checkpoint=(
-                policy_root / "Cosmos-Policy-LIBERO-Predict2-2B.pt"
-            ),
+            policy_checkpoint=(policy_root / "Cosmos-Policy-LIBERO-Predict2-2B.pt"),
             dataset_statistics=policy_root / "libero_dataset_statistics.json",
             text_embeddings=policy_root / "libero_t5_embeddings.pkl",
             tokenizer_checkpoint=base_root / "tokenizer" / "tokenizer.pth",
@@ -108,6 +106,15 @@ class CosmosValuePrediction:
     value: float
     actions: np.ndarray
     future_visual_latent: np.ndarray | None
+    seed: int
+
+
+@dataclass(frozen=True)
+class CosmosWorldPilotPrediction:
+    """Paired World Pilot output without a decoded or transported value."""
+
+    actions: np.ndarray
+    future_visual_latent: np.ndarray
     seed: int
 
 
@@ -345,9 +352,7 @@ class CosmosValueAdapter:
             raise RuntimeError("Local Cosmos T5 embedding cache contains no tasks")
 
         original_get_checkpoint_path = checkpoint_db.get_checkpoint_path
-        original_resolve_checkpoint_path = (
-            wan2pt1_tokenizer.resolve_checkpoint_path
-        )
+        original_resolve_checkpoint_path = wan2pt1_tokenizer.resolve_checkpoint_path
 
         def resolve_registered_checkpoint(uri: str) -> str:
             if uri.startswith("hf://"):
@@ -375,9 +380,7 @@ class CosmosValueAdapter:
             torch.cuda.synchronize()
         finally:
             checkpoint_db.get_checkpoint_path = original_get_checkpoint_path
-            wan2pt1_tokenizer.resolve_checkpoint_path = (
-                original_resolve_checkpoint_path
-            )
+            wan2pt1_tokenizer.resolve_checkpoint_path = original_resolve_checkpoint_path
 
         if int(model.config.state_t) != 9:
             raise RuntimeError(
@@ -533,9 +536,7 @@ class CosmosValueAdapter:
                 expected_indices["future_wrist_image_latent_idx"],
                 expected_indices["future_image_latent_idx"],
             ]
-            future_visual_latent = (
-                generated[0, :, visual_indices].float().cpu().numpy()
-            )
+            future_visual_latent = generated[0, :, visual_indices].float().cpu().numpy()
             if future_visual_latent.shape != COSMOS_LIBERO_FUTURE_VISUAL_SHAPE:
                 raise RuntimeError(
                     "Cosmos future visual latent has shape "
@@ -547,9 +548,10 @@ class CosmosValueAdapter:
             raise RuntimeError("Cosmos produced a non-finite value")
         if not np.isfinite(actions).all():
             raise RuntimeError("Cosmos produced non-finite actions")
-        if future_visual_latent is not None and not np.isfinite(
-            future_visual_latent
-        ).all():
+        if (
+            future_visual_latent is not None
+            and not np.isfinite(future_visual_latent).all()
+        ):
             raise RuntimeError("Cosmos produced a non-finite future visual latent")
         if not 0.0 <= value <= 1.0:
             raise RuntimeError(f"Normalized Cosmos value is outside [0, 1]: {value}")
@@ -563,6 +565,104 @@ class CosmosValueAdapter:
                 if future_visual_latent is not None
                 else None
             ),
+            seed=int(seed),
+        )
+
+    def predict_world_pilot(
+        self,
+        *,
+        primary_image: np.ndarray,
+        wrist_image: np.ndarray,
+        proprio: np.ndarray,
+        task_description: str,
+        seed: int,
+    ) -> CosmosWorldPilotPrediction:
+        """Run one WAM sample and return only its paired latent/action output.
+
+        This path deliberately does not call ``extract_value_from_latent_sequence``
+        and does not construct a scalar value.  The Cosmos model still emits its
+        joint latent internally, but the value channel is neither decoded by the
+        adapter nor included in the IPC response/cache contract.
+        """
+
+        if not self.is_loaded:
+            raise RuntimeError(
+                "Call CosmosValueAdapter.load() before predict_world_pilot()"
+            )
+        primary, wrist, state, task = validate_cosmos_value_inputs(
+            primary_image,
+            wrist_image,
+            proprio,
+            task_description,
+        )
+        if task not in self.available_tasks:
+            raise ValueError(
+                "Task is absent from the local Cosmos T5 cache; refusing an "
+                f"offline text-encoder lookup: {task!r}"
+            )
+        if not 0 <= int(seed) < 2**32:
+            raise ValueError(f"seed must be in [0, 2**32), got {seed}")
+
+        import torch
+
+        prediction = self._get_action(
+            cfg=self.config,
+            model=self.model,
+            dataset_stats=self.dataset_statistics,
+            obs={
+                "primary_image": primary,
+                "wrist_image": wrist,
+                "proprio": state,
+            },
+            task_label_or_embedding=task,
+            seed=int(seed),
+            randomize_seed=False,
+            num_denoising_steps_action=self.num_denoising_steps,
+            generate_future_state_and_value_in_parallel=False,
+            batch_size=1,
+        )
+        generated = prediction.get("generated_latent")
+        if not isinstance(generated, torch.Tensor) or tuple(generated.shape) != (
+            1,
+            16,
+            9,
+            28,
+            28,
+        ):
+            actual = (
+                tuple(generated.shape) if isinstance(generated, torch.Tensor) else None
+            )
+            raise RuntimeError(
+                f"Cosmos World Pilot latent has shape {actual}; expected (1,16,9,28,28)"
+            )
+        indices = prediction.get("latent_indices", {})
+        expected_indices = {
+            "action_latent_idx": 4,
+            "future_wrist_image_latent_idx": 6,
+            "future_image_latent_idx": 7,
+        }
+        for name, expected in expected_indices.items():
+            if int(indices.get(name, -1)) != expected:
+                raise RuntimeError(
+                    f"Cosmos LIBERO latent index {name}={indices.get(name)!r}; "
+                    f"expected {expected}"
+                )
+        actions = np.asarray(prediction.get("actions"), dtype=np.float32)
+        if actions.shape != COSMOS_LIBERO_ACTION_SHAPE:
+            raise RuntimeError(
+                f"Cosmos actions have shape {actions.shape}; expected {COSMOS_LIBERO_ACTION_SHAPE}"
+            )
+        latent = generated[0, :, [6, 7]].float().cpu().numpy()
+        if latent.shape != COSMOS_LIBERO_FUTURE_VISUAL_SHAPE:
+            raise RuntimeError(
+                f"Cosmos future visual latent has shape {latent.shape}; "
+                f"expected {COSMOS_LIBERO_FUTURE_VISUAL_SHAPE}"
+            )
+        if not np.isfinite(actions).all() or not np.isfinite(latent).all():
+            raise RuntimeError("Cosmos World Pilot output contains non-finite values")
+        return CosmosWorldPilotPrediction(
+            actions=np.ascontiguousarray(actions),
+            future_visual_latent=np.ascontiguousarray(latent),
             seed=int(seed),
         )
 
@@ -590,6 +690,7 @@ __all__ = [
     "CosmosValueAdapter",
     "CosmosValuePaths",
     "CosmosValuePrediction",
+    "CosmosWorldPilotPrediction",
     "validate_cosmos_value_batch",
     "validate_cosmos_value_inputs",
 ]

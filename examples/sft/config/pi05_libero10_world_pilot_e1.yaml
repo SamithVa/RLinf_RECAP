@@ -1,0 +1,28 @@
+defaults:
+  - pi05_libero10_world_pilot_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:REPO_PATH}/examples/embodiment/config/
+
+experiment:
+  arm: latent_steering
+
+data:
+  world_pilot:
+    enabled: true
+    include_wam: true
+    shuffle_pair: false
+
+actor:
+  model:
+    openpi:
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        use_action_steering: false
+        condition_dropout_mode: latent

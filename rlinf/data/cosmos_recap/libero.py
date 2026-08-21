@@ -97,6 +97,49 @@ def openpi_actions_from_cosmos_rollout(actions: np.ndarray) -> np.ndarray:
     return np.ascontiguousarray(converted)
 
 
+def openpi_world_pilot_actions_from_cosmos_rollout(
+    actions: np.ndarray,
+) -> np.ndarray:
+    """Map continuous signed World Pilot gripper commands to OpenPI ``[0, 1]``.
+
+    The frozen Cosmos World Pilot action head uses the normalized signed
+    convention ``-1=open, +1=closed``.  Its sampled gripper values are not
+    guaranteed to be exactly ``-1`` or ``+1`` (the released model can produce
+    values such as ``-1.04`` or ``+1.03``), so World Pilot uses a sign
+    threshold rather than the strict label validator used by the historical
+    Cosmos/RECAP dataset path.  Continuous arm coordinates are copied.
+
+    Args:
+        actions: One action or an action chunk with final dimension seven.
+
+    Returns:
+        A contiguous float32 copy with OpenPI's ``1=open, 0=closed`` gripper.
+
+    Raises:
+        ValueError: If the action shape, finiteness, or normalized signed range
+            is invalid.
+    """
+
+    source = np.asarray(actions)
+    if source.ndim < 1 or source.shape[-1] != 7:
+        raise ValueError(
+            "World Pilot Cosmos actions must have exactly 7 action dimensions; "
+            f"got shape {source.shape}."
+        )
+    converted = np.array(source, dtype=np.float32, copy=True, order="C")
+    if not np.isfinite(converted).all():
+        raise ValueError("World Pilot Cosmos actions contain non-finite values")
+    gripper = converted[..., -1]
+    if np.any(np.abs(gripper) > 1.5):
+        unexpected = np.unique(gripper[np.abs(gripper) > 1.5])[:5]
+        raise ValueError(
+            "World Pilot Cosmos gripper values must be in the signed normalized "
+            f"range [-1.5, 1.5]; found {unexpected.tolist()}"
+        )
+    converted[..., -1] = (gripper < 0.0).astype(np.float32)
+    return np.ascontiguousarray(converted)
+
+
 def quat_xyzw_to_axis_angle(quaternion: np.ndarray) -> np.ndarray:
     """Convert a scalar-last LIBERO quaternion to OpenPI axis-angle."""
 
@@ -172,6 +215,7 @@ __all__ = [
     "axis_angle_to_quat_xyzw",
     "cosmos_proprio_from_openpi_state",
     "openpi_actions_from_cosmos_rollout",
+    "openpi_world_pilot_actions_from_cosmos_rollout",
     "openpi_images_from_cosmos_rollout",
     "openpi_state_from_cosmos_proprio",
     "quat_xyzw_to_axis_angle",

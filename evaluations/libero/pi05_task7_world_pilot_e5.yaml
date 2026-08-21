@@ -1,0 +1,19 @@
+defaults:
+  - pi05_task7_world_pilot/common
+  - _self_
+
+experiment:
+  arm: zero_condition_eval
+
+rollout:
+  model:
+    openpi:
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        use_action_steering: true
+        condition_dropout_prob: 0.0
+        condition_dropout_mode: none
+  online_world_pilot:
+    enabled: true
+    intervention_mode: zero

@@ -73,6 +73,7 @@ from .libero import (
     openpi_actions_from_cosmos_rollout,
     openpi_images_from_cosmos_rollout,
     openpi_state_from_cosmos_proprio,
+    openpi_world_pilot_actions_from_cosmos_rollout,
     quat_xyzw_to_axis_angle,
 )
 from .normalization import compute_lerobot_v3_norm_stats, lerobot_v3_fingerprint
@@ -150,6 +151,7 @@ __all__ = [
     "normalize_task_description",
     "openpi_actions_from_cosmos_rollout",
     "openpi_images_from_cosmos_rollout",
+    "openpi_world_pilot_actions_from_cosmos_rollout",
     "openpi_state_from_cosmos_proprio",
     "parse_cosmos_episode_filename",
     "pi05_checkpoint_shapes",

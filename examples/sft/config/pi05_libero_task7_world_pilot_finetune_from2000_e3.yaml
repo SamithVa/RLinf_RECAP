@@ -1,0 +1,38 @@
+defaults:
+  - pi05_libero_task7_world_pilot_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:REPO_PATH}/examples/embodiment/config/
+
+experiment:
+  arm: full
+  training_contract: task7_finetune_3000_3gpu
+  expected_steps_per_epoch: 425
+  output_root: ${oc.env:RLINF_WORLD_PILOT_FINETUNE_OUTPUT_ROOT,${oc.env:REPO_PATH}/results/pi05_world_pilot_task7_finetune_from2000}
+
+data:
+  world_pilot:
+    enabled: true
+    include_wam: true
+    shuffle_pair: false
+
+runner:
+  max_epochs: 8
+  max_steps: 3000
+  save_interval: 500
+
+actor:
+  global_batch_size: 27
+  model:
+    model_path: ${oc.env:PI05_WORLD_PILOT_START_CHECKPOINT,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_2000}
+    openpi:
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        use_action_steering: true
+        condition_dropout_mode: joint

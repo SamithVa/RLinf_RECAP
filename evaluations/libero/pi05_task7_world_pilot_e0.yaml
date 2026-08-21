@@ -1,0 +1,16 @@
+defaults:
+  - pi05_task7_world_pilot/common
+  - _self_
+
+experiment:
+  arm: baseline
+
+rollout:
+  model:
+    openpi:
+      world_pilot:
+        enabled: false
+        use_latent_steering: false
+        use_action_steering: false
+  online_world_pilot:
+    enabled: false

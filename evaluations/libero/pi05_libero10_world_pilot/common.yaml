@@ -1,0 +1,134 @@
+# @package _global_
+# Shared complete LIBERO-10 PI0.5 World Pilot evaluation contract.
+
+cluster:
+  num_nodes: 1
+  component_placement:
+    env: ${oc.env:RLINF_WORLD_PILOT_EVAL_ENV_ACCELERATORS,0-6}
+    rollout: ${oc.env:RLINF_WORLD_PILOT_EVAL_ROLLOUT_ACCELERATORS,0-6}
+
+experiment:
+  suite: libero_10
+  task_id: null
+  task_name: libero_10
+  task_description: null
+  arm: baseline
+  output_root: ${oc.env:RLINF_WORLD_PILOT_EVAL_ROOT,${oc.env:REPO_PATH}/results/pi05_world_pilot_libero10_v1_eval}
+  eval_seeds: [195, 196, 197, 198]
+
+runner:
+  task_type: embodied_eval
+  max_epochs: 1
+  max_steps: -1
+  only_eval: true
+  val_check_interval: -1
+  save_interval: -1
+  resume_dir: null
+  eval_seed: 195
+  expected_num_trajectories: 500
+  ckpt_path: ${oc.env:PI05_WORLD_PILOT_CHECKPOINT,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000/actor/model_state_dict/full_weights.pt}
+  result_path: ${experiment.output_root}/${experiment.arm}/seed_${runner.eval_seed}/eval_result.json
+  logger:
+    log_path: ${experiment.output_root}/${experiment.arm}/seed_${runner.eval_seed}
+    project_name: rlinf
+    experiment_name: pi05_world_pilot_libero10_${experiment.arm}_seed_${runner.eval_seed}
+    logger_backends: [tensorboard]
+
+env:
+  group_name: Pi05Libero10WorldPilotEnvGroup
+  eval:
+    env_type: libero
+    task_suite_name: libero_10
+    task_id_filter: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    seed: 0
+    episodes_per_task: 50
+    total_num_envs: 56
+    rollout_epoch: 1
+    max_episode_steps: 520
+    max_steps_per_rollout_epoch: 520
+    auto_reset: true
+    ignore_terminations: true
+    group_size: 1
+    use_fixed_reset_state_ids: true
+    use_ordered_reset_state_ids: true
+    reuse_env_on_reset: true
+    is_eval: true
+    use_rel_reward: true
+    reward_coef: 5.0
+    reset_gripper_open: true
+    action_adapter: pi05_openpi
+    share_memory: false
+    init_params:
+      camera_heights: 256
+      camera_widths: 256
+    video_cfg:
+      save_video: false
+      video_base_dir: ${runner.logger.log_path}/video
+
+rollout:
+  group_name: Pi05Libero10WorldPilotRolloutGroup
+  generation_backend: huggingface
+  recompute_logprobs: false
+  enable_offload: false
+  pipeline_stage_num: 1
+  execution_action_chunks: 5
+  model:
+    model_type: openpi
+    model_path: ${oc.env:PI05_WORLD_PILOT_CHECKPOINT,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000}
+    precision: null
+    is_lora: false
+    load_to_device: true
+    num_action_chunks: 5
+    action_dim: 7
+    num_steps: 10
+    add_value_head: false
+    openpi_data:
+      norm_stats_path: ${oc.env:PI05_WORLD_PILOT_NORM_STATS,${oc.env:REPO_PATH}/model/Pi05_few_shot_libero/global_step_6000/physical-intelligence/libero/norm_stats.json}
+    openpi:
+      config_name: pi05_libero
+      checkpoint_format: native
+      action_chunk: 10
+      action_env_dim: 7
+      num_steps: 10
+      image_augmentation_mode: none
+      train_expert_only: false
+      world_pilot:
+        enabled: false
+        use_latent_steering: false
+        use_action_steering: false
+        condition_dropout_prob: 0.0
+        condition_dropout_mode: none
+        latent_channels: 16
+        latent_frames: 2
+        latent_resolution: 28
+        latent_tokens_per_view: 32
+        latent_token_count: 64
+        latent_output_dim: 2048
+        prefix_hidden_dim: 2048
+        cross_attention_heads: 8
+        residual_scale_init: 0.0
+        action_horizon: 10
+        action_dim: 7
+        action_hidden_dim: 256
+        action_encoder_layers: 2
+        action_encoder_heads: 4
+        action_prior_dim: 1024
+        cosmos_action_horizon: 16
+        cosmos_action_frequency_hz: 20
+        pi05_action_frequency_hz: 20
+        cosmos_action_representation: minmax_normalized_minus1_plus1
+        pi05_action_representation: openpi_normalized_gripper_0_1
+        paired_cache_schema: rlinf.cosmos-world-pilot-libero.v1
+  online_world_pilot:
+    enabled: false
+    intervention_mode: none
+    policy_dir: ${oc.env:COSMOS_POLICY_DIR,${oc.env:REPO_PATH}/model/Cosmos-Policy-LIBERO-Predict2-2B}
+    base_model_dir: ${oc.env:COSMOS_BASE_MODEL_DIR,${oc.env:REPO_PATH}/model/Cosmos-Predict2-2B-Video2World}
+    python_interpreter_path: ${oc.env:COSMOS_PYTHON,${oc.env:REPO_PATH}/.venv/cosmos/bin/python}
+    cache_dir: ${oc.env:RLINF_WORLD_PILOT_CACHE_DIR,${oc.env:REPO_PATH}/datasets/derived/world_pilot/paired_cache_v1/libero_10_all}
+    seed: ${runner.eval_seed}
+    num_denoising_steps: 5
+    deterministic_tokenizer: true
+    reverse_openpi_horizontal_flip: true
+    startup_timeout_seconds: 240
+    request_timeout_seconds: 600

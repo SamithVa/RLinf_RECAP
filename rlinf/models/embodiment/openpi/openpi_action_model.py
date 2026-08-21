@@ -45,6 +45,12 @@ class OpenPi0Config(Pi0Config):
     # config for rl
     config_name: str = "pi0_libero"  # pi0_libero, pi05_libero, pi0_maniskill, pi05_maniskill, pi0_metaworld, pi05_metaworld
     num_images_in_input: int = 2  # number of images in input
+    # The native OpenPI PyTorch preprocessor applies random geometric and
+    # colour augmentations whenever ``train=True``.  World Pilot future
+    # latents are cached from the unaugmented observation, so this experiment
+    # explicitly disables those augmentations for every comparison arm.  The
+    # default preserves historical RLinf/OpenPI behaviour.
+    image_augmentation_mode: str = "default"  # default or none
     noise_method: str = "flow_sde"  # flow_ode, flow_sde, flow_noise, flow_cps
     # noise config for flow-sde
     noise_level: float = 0.5
@@ -289,6 +295,26 @@ class OpenPi0ForRLActionPrediction(PI0Pytorch, BasePolicy):
     ):
         self._input_transform = _transforms.compose(transforms)
         self._output_transform = _transforms.compose(output_transforms)
+
+    def _preprocess_observation(self, observation, *, train=True):
+        """Apply the native OpenPI preprocessing with an explicit aug mode.
+
+        ``PI0Pytorch`` performs random crop/rotation/colour jitter whenever
+        ``train=True``.  A World Pilot cache is paired with the raw frame, so
+        the experiment sets ``image_augmentation_mode=none`` to preserve the
+        spatial correspondence between the policy image tokens and the cached
+        future latent.  Other OpenPI configurations retain the historical
+        ``default`` behaviour.
+        """
+
+        mode = str(getattr(self.config, "image_augmentation_mode", "default"))
+        if mode not in {"default", "none"}:
+            raise ValueError(
+                f"image_augmentation_mode must be 'default' or 'none', got {mode!r}"
+            )
+        if train and mode == "none":
+            train = False
+        return super()._preprocess_observation(observation, train=train)
 
     def input_transform(self, obs: dict, transpose=True):
         inputs = tree_map(lambda x: x, obs)

@@ -35,6 +35,23 @@ LIBERO_SUITES = (
     "libero_10",
 )
 
+# The released LeRobot LIBERO-10 task table is ordered by dataset task index,
+# while the standard LIBERO benchmark follows the benchmark task order.  Keep
+# the text mapping in one dependency-free place so cache provenance never
+# silently treats those two numeric namespaces as interchangeable.
+LIBERO10_BENCHMARK_TASK_DESCRIPTIONS = (
+    "put both the alphabet soup and the tomato sauce in the basket",
+    "put both the cream cheese box and the butter in the basket",
+    "turn on the stove and put the moka pot on it",
+    "put the black bowl in the bottom drawer of the cabinet and close it",
+    "put the white mug on the left plate and put the yellow and white mug on the right plate",
+    "pick up the book and place it in the back compartment of the caddy",
+    "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+    "put both the alphabet soup and the cream cheese box in the basket",
+    "put both moka pots on the stove",
+    "put the yellow and white mug in the microwave and close it",
+)
+
 _COSMOS_EPISODE_PATTERN = re.compile(
     r"^episode_data--suite=(?P<suite>.+?)--.+?--task=(?P<task_id>\d+)"
     r"--ep=(?P<episode_id>\d+)--success=(?P<success>True|False)"
@@ -109,6 +126,35 @@ def normalize_task_description(description: str) -> str:
 
     normalized = unicodedata.normalize("NFKC", str(description)).casefold()
     return _NON_ALNUM_PATTERN.sub(" ", normalized).strip()
+
+
+LIBERO10_BENCHMARK_ID_BY_DESCRIPTION = {
+    normalize_task_description(description): index
+    for index, description in enumerate(LIBERO10_BENCHMARK_TASK_DESCRIPTIONS)
+}
+
+
+def libero10_benchmark_task_id(description: str) -> int:
+    """Return the standard LIBERO-10 id for an exact language task.
+
+    Args:
+        description: LIBERO language instruction from either dataset.
+
+    Returns:
+        The benchmark task id in the standard ``libero_10`` ordering.
+
+    Raises:
+        ValueError: If the description is not one of the ten LIBERO-10 tasks.
+    """
+
+    normalized = normalize_task_description(description)
+    try:
+        return LIBERO10_BENCHMARK_ID_BY_DESCRIPTION[normalized]
+    except KeyError as error:
+        raise ValueError(
+            "Unknown LIBERO-10 task description; cannot derive benchmark id: "
+            f"{description!r}"
+        ) from error
 
 
 def parse_cosmos_episode_filename(path: str | Path) -> CosmosEpisodeIdentity:

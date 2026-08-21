@@ -61,6 +61,14 @@ def _read_openpi_episode_actions(episode: LeRobotV3Episode) -> np.ndarray:
         )
     if not np.isfinite(actions).all():
         raise ValueError(f"Episode {episode.episode_index} actions are non-finite")
+    gripper = actions[:, -1]
+    if (
+        not np.isclose(gripper, np.round(gripper), atol=1e-6, rtol=0.0).all()
+        or not np.isin(np.round(gripper), (0.0, 1.0)).all()
+    ):
+        raise ValueError(
+            f"Episode {episode.episode_index} gripper actions must use OpenPI [0, 1]"
+        )
     return np.ascontiguousarray(actions)
 
 
@@ -108,16 +116,16 @@ class CosmosLeRobotTrainingDataset:
             raise ValueError("cache_dir is required when include_cosmos=true")
         if self.cosmos_value_override is not None:
             if not self.include_cosmos:
-                raise ValueError(
-                    "cosmos_value_override requires include_cosmos=true"
-                )
+                raise ValueError("cosmos_value_override requires include_cosmos=true")
             if not 0.0 <= self.cosmos_value_override <= 1.0:
                 raise ValueError("cosmos_value_override must be between 0 and 1")
 
         episodes = read_lerobot_v3_episodes(self.dataset_dir)
         selected_ids = {int(task_id) for task_id in task_ids or ()}
         if selected_ids:
-            episodes = [episode for episode in episodes if episode.task_id in selected_ids]
+            episodes = [
+                episode for episode in episodes if episode.task_id in selected_ids
+            ]
         if task_description is not None:
             normalized = normalize_task_description(task_description)
             episodes = [

@@ -241,6 +241,35 @@ class CosmosValueSubprocessClient:
             },
         )
 
+    def predict_world_pilot_batch(
+        self,
+        *,
+        primary_images: np.ndarray,
+        wrist_images: np.ndarray,
+        proprios: np.ndarray,
+        task_descriptions: list[str] | tuple[str, ...],
+        seeds: np.ndarray | list[int] | tuple[int, ...],
+    ) -> dict[str, Any]:
+        """Request paired future latent/actions without a value response."""
+
+        primary, wrist, states, tasks, seed_batch = validate_cosmos_value_batch(
+            primary_images,
+            wrist_images,
+            proprios,
+            task_descriptions,
+            seeds,
+        )
+        return self._rpc(
+            "predict_world_pilot_batch",
+            {
+                "primary_images": primary,
+                "wrist_images": wrist,
+                "proprios": states,
+                "task_descriptions": tasks,
+                "seeds": seed_batch,
+            },
+        )
+
     def close(self, *, graceful: bool = True) -> dict[str, Any]:
         """Stop the child and remove its private IPC directory."""
 

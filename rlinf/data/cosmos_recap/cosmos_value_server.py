@@ -149,6 +149,42 @@ def _predict_batch(
     return response
 
 
+def _predict_world_pilot_batch(
+    adapter: CosmosValueAdapter,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Execute paired WAM inference without decoding/returning Cosmos value."""
+
+    primary, wrist, states, tasks, seeds = validate_cosmos_value_batch(
+        payload["primary_images"],
+        payload["wrist_images"],
+        payload["proprios"],
+        payload["task_descriptions"],
+        payload["seeds"],
+    )
+    started = time.perf_counter()
+    predictions = [
+        adapter.predict_world_pilot(
+            primary_image=primary[index],
+            wrist_image=wrist[index],
+            proprio=states[index],
+            task_description=tasks[index],
+            seed=int(seeds[index]),
+        )
+        for index in range(len(tasks))
+    ]
+    return {
+        "actions": np.stack([item.actions for item in predictions]).astype(
+            np.float32, copy=False
+        ),
+        "future_visual_latents": np.stack(
+            [item.future_visual_latent for item in predictions]
+        ).astype(np.float32, copy=False),
+        "seeds": seeds.copy(),
+        "latency_seconds": time.perf_counter() - started,
+    }
+
+
 def _serve(connection: socket.socket, adapter: CosmosValueAdapter) -> None:
     """Serve one owning Worker until it requests a graceful shutdown."""
 
@@ -160,6 +196,8 @@ def _serve(connection: socket.socket, adapter: CosmosValueAdapter) -> None:
                 result = _runtime_health(adapter)
             elif command == "predict_batch":
                 result = _predict_batch(adapter, request["payload"])
+            elif command == "predict_world_pilot_batch":
+                result = _predict_world_pilot_batch(adapter, request["payload"])
             elif command == "shutdown":
                 send_message(
                     connection,

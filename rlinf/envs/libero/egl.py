@@ -37,6 +37,15 @@ def normalize_mujoco_egl_device_id() -> None:
     if not visible_devices:
         return
 
+    # Ray isolates a simulator worker to one physical GPU (for example
+    # ``CUDA_VISIBLE_DEVICES=6``).  In that process EGL exposes the selected
+    # device as local index 0 even though the scheduler keeps the physical
+    # index in ``MUJOCO_EGL_DEVICE_ID``.  Passing the physical index to
+    # robosuite then fails with "must be between 0 and 0".
+    if len(visible_devices) == 1:
+        os.environ["MUJOCO_EGL_DEVICE_ID"] = "0"
+        return
+
     selected_device = os.environ.get("MUJOCO_EGL_DEVICE_ID")
     if selected_device in visible_devices:
         node_local_id = selected_device

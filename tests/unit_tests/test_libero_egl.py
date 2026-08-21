@@ -24,10 +24,10 @@ from rlinf.envs.libero.egl import normalize_mujoco_egl_device_id
 @pytest.mark.parametrize(
     ("visible_devices", "selected_device", "expected_device"),
     [
-        ("1", "1", "1"),
+        ("1", "1", "0"),
         ("3,5", "5", "5"),
         ("3,5", "1", "5"),
-        ("1", None, "1"),
+        ("1", None, "0"),
     ],
 )
 def test_normalizes_egl_device_to_node_local_index(

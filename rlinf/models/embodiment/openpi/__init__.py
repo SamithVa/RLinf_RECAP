@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""RLinf model factory for native OpenPI and its optional Cosmos extension."""
+"""RLinf model factory for native OpenPI and its optional extensions."""
 
 from __future__ import annotations
 
@@ -45,11 +45,18 @@ def _make_model_config(actor_train_config, openpi_cfg: Mapping[str, Any]):
         CosmosRecapOpenPi0Config,
     )
     from rlinf.models.embodiment.openpi.openpi_action_model import OpenPi0Config
+    from rlinf.models.embodiment.openpi.world_pilot_action_model import (
+        WorldPilotOpenPi0Config,
+    )
+    from rlinf.models.embodiment.openpi.world_pilot_conditioning import (
+        WorldPilotConfig,
+    )
 
     base = dict(actor_train_config.model.__dict__)
     parent_fields = {field.name for field in dataclasses.fields(OpenPi0Config)}
     overrides = dict(openpi_cfg)
     cosmos_mapping = overrides.pop("cosmos_recap", None)
+    world_pilot_mapping = overrides.pop("world_pilot", None)
     for key, value in overrides.items():
         if key in parent_fields:
             base[key] = value
@@ -57,10 +64,18 @@ def _make_model_config(actor_train_config, openpi_cfg: Mapping[str, Any]):
         cosmos_config = CosmosRecapConfig.from_mapping(cosmos_mapping)
     else:
         cosmos_config = CosmosRecapConfig()
+    world_pilot_config = WorldPilotConfig.from_mapping(world_pilot_mapping)
+    if cosmos_config.enabled and world_pilot_config.enabled:
+        raise ValueError("cosmos_recap and world_pilot cannot be enabled together")
     if cosmos_config.enabled:
         return CosmosRecapOpenPi0Config(
             **base,
             cosmos_recap=cosmos_config,
+        )
+    if world_pilot_config.enabled:
+        return WorldPilotOpenPi0Config(
+            **base,
+            world_pilot=world_pilot_config,
         )
     return OpenPi0Config(**base)
 
@@ -130,11 +145,8 @@ def _load_state_dict(
                 state_dict.update(safetensors.torch.load_file(path, device="cpu"))
 
     missing, unexpected = model.load_state_dict(state_dict, strict=False)
-    allowed_missing = {
-        key
-        for key in missing
-        if key.startswith("cosmos_prefix_projector.")
-    }
+    allowed_prefixes = ("cosmos_prefix_projector.", "world_pilot_")
+    allowed_missing = {key for key in missing if key.startswith(allowed_prefixes)}
     missing_without_optional = sorted(set(missing) - allowed_missing)
     if unexpected or missing_without_optional:
         raise RuntimeError(
@@ -142,7 +154,10 @@ def _load_state_dict(
             f"missing={missing_without_optional[:20]}, "
             f"unexpected={list(unexpected)[:20]}"
         )
-    if allowed_missing and not hasattr(model, "cosmos_prefix_projector"):
+    if allowed_missing and not (
+        hasattr(model, "cosmos_prefix_projector")
+        or any(name.startswith("world_pilot_") for name, _ in model.named_modules())
+    ):
         raise RuntimeError(
             "Checkpoint is missing non-base parameters, but the selected model "
             "does not expose a Cosmos projector."
@@ -166,6 +181,9 @@ def get_model(cfg: DictConfig, torch_dtype=None):
     from rlinf.models.embodiment.openpi.openpi_action_model import (
         OpenPi0ForRLActionPrediction,
     )
+    from rlinf.models.embodiment.openpi.world_pilot_action_model import (
+        OpenPi0ForWorldPilotActionPrediction,
+    )
 
     openpi_cfg = _to_plain_mapping(getattr(cfg, "openpi", None))
     config_name = openpi_cfg.get("config_name")
@@ -178,8 +196,11 @@ def get_model(cfg: DictConfig, torch_dtype=None):
     )
     model_config = _make_model_config(actor_train_config, openpi_cfg)
     cosmos_config = getattr(model_config, "cosmos_recap", None)
+    world_pilot_config = getattr(model_config, "world_pilot", None)
     if cosmos_config is not None and cosmos_config.enabled:
         model = OpenPi0ForCosmosRecapActionPrediction(model_config)
+    elif world_pilot_config is not None and world_pilot_config.enabled:
+        model = OpenPi0ForWorldPilotActionPrediction(model_config)
     else:
         model = OpenPi0ForRLActionPrediction(model_config)
 
@@ -198,6 +219,27 @@ def get_model(cfg: DictConfig, torch_dtype=None):
     # its freshly-created parameters as well before FSDP sees the module.
     if getattr(model, "cosmos_prefix_projector", None) is not None:
         model.cosmos_prefix_projector.to(dtype=torch.bfloat16)
+    for name in (
+        "world_pilot_dynamics_encoder",
+        "world_pilot_latent_cross_attention",
+        "world_pilot_action_encoder",
+    ):
+        module = getattr(model, name, None)
+        if module is not None:
+            module.to(dtype=torch.bfloat16)
+            if name == "world_pilot_latent_cross_attention":
+                # FSDP with use_orig_params=False removes child parameters
+                # outside forward, so retain the dtype without enumerating
+                # parameters from the wrapped child module.
+                module._fsdp_fallback_dtype = torch.bfloat16
+    if hasattr(model, "world_pilot_null_action_prior"):
+        model.world_pilot_null_action_prior.data = (
+            model.world_pilot_null_action_prior.data.to(dtype=torch.bfloat16)
+        )
+    if hasattr(model, "world_pilot_action_type_embedding"):
+        model.world_pilot_action_type_embedding.data = (
+            model.world_pilot_action_type_embedding.data.to(dtype=torch.bfloat16)
+        )
 
     data_config = actor_train_config.data.create(
         actor_train_config.assets_dirs, model_config
@@ -214,8 +256,32 @@ def get_model(cfg: DictConfig, torch_dtype=None):
     else:
         if data_config.asset_id is None:
             raise ValueError("OpenPI asset_id is required to load normalization stats")
-        norm_stats = _checkpoints.load_norm_stats(
-            checkpoint_dir, data_config.asset_id
+        norm_stats = _checkpoints.load_norm_stats(checkpoint_dir, data_config.asset_id)
+
+    # The anticipated Cosmos action is an input condition rather than a target
+    # action, so the generic OpenPI Normalize transform does not touch it.  Set
+    # the same seven-dimensional statistics on the World Pilot model itself so
+    # cached training pairs and raw online Cosmos outputs follow one contract.
+    set_action_stats = getattr(model, "set_world_pilot_action_stats", None)
+    if set_action_stats is not None:
+        action_stats = norm_stats["actions"]
+        action_mean = getattr(action_stats, "mean", None)
+        action_std = getattr(action_stats, "std", None)
+        action_q01 = getattr(action_stats, "q01", None)
+        action_q99 = getattr(action_stats, "q99", None)
+        if isinstance(action_stats, Mapping):
+            action_mean = action_stats.get("mean", action_mean)
+            action_std = action_stats.get("std", action_std)
+            action_q01 = action_stats.get("q01", action_q01)
+            action_q99 = action_stats.get("q99", action_q99)
+        if action_mean is None or action_std is None:
+            raise ValueError("OpenPI action normalization must provide mean and std")
+        set_action_stats(
+            action_mean,
+            action_std,
+            q01=action_q01,
+            q99=action_q99,
+            use_quantiles=bool(data_config.use_quantile_norm),
         )
 
     repack_transforms = transforms.Group()
