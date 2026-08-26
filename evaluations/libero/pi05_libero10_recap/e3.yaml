@@ -1,0 +1,18 @@
+# @package _global_
+defaults:
+  - common
+  - _self_
+
+experiment:
+  arm: full
+
+rollout:
+  model:
+    openpi:
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        use_action_steering: true
+  online_world_pilot:
+    enabled: true
+    intervention_mode: none

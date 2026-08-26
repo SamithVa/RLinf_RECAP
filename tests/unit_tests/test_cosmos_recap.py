@@ -46,6 +46,7 @@ from rlinf.data.cosmos_recap import (
     load_pi05_state_dict,
     make_action_chunk,
     make_advantage_labels,
+    make_exact_top_fraction_labels,
     make_rewards_and_returns,
     normalize_task_description,
     openpi_actions_from_cosmos_rollout,
@@ -423,6 +424,33 @@ def test_cosmos_rollout_cache_keeps_source_outcome_identity(tmp_path):
     )
     assert episode.success is False
     assert report["completed_frames"] == 2
+
+    # Released Cosmos-Policy v3 caches omit the redundant fingerprint,
+    # raw-value, and frame-index fields but add the predicted action chunk.
+    with h5py.File(cache_path, "w") as cache:
+        cache.attrs["schema_version"] = "starvla.cosmos-libero-visual-value.v3"
+        cache.attrs["source_episode"] = source_path.name
+        cache.attrs["suite"] = "libero_10"
+        cache.attrs["task_id"] = 8
+        cache.attrs["episode_id"] = 42
+        cache.attrs["success"] = False
+        cache.attrs["task_description"] = episode.task_description
+        cache.attrs["num_frames"] = 2
+        cache.create_dataset(
+            "future_visual_latent",
+            data=np.zeros((2, 16, 2, 28, 28), dtype=np.float16),
+        )
+        cache.create_dataset("predicted_action", data=np.zeros((2, 16, 7)))
+        cache.create_dataset("value", data=np.asarray([0.1, 0.2]))
+        cache.create_dataset("sample_seed", data=np.asarray([11, 12]))
+        cache.create_dataset("completed", data=np.ones(2, dtype=np.bool_))
+
+    report = validate_cosmos_rollout_cache(
+        cache_path,
+        episode=episode,
+        dataset_fingerprint=fingerprint,
+    )
+    assert report["schema_version"] == "starvla.cosmos-libero-visual-value.v3"
 
 
 def test_corrupt_cosmos_episode_is_isolated_when_requested(tmp_path):
@@ -835,6 +863,39 @@ def test_recap_threshold_and_labels_preserve_starvla_semantics():
         ),
         [True, True],
     )
+
+
+def test_recap_top_fraction_labels_ignore_episode_outcome():
+    threshold = compute_task_threshold(
+        [np.asarray([100.0, 200.0])],
+        [np.asarray([0.0, 1.0]), np.asarray([2.0, 3.0])],
+        positive_fraction=0.5,
+        label_rule="top_fraction",
+    )
+    assert threshold == 1.5
+    expected = [False, False, True, True]
+    for success in (False, True):
+        np.testing.assert_array_equal(
+            make_advantage_labels(
+                np.asarray([0.0, 1.0, 2.0, 3.0]),
+                success=success,
+                threshold=threshold,
+                label_rule="top_fraction",
+            ),
+            expected,
+        )
+
+
+def test_recap_exact_top_fraction_breaks_threshold_ties_deterministically():
+    values = np.asarray([2.0, 1.0, 1.0, 1.0, 0.0])
+    labels = make_exact_top_fraction_labels(
+        values,
+        positive_fraction=0.4,
+        tie_breaker=np.asarray([0, 30, 10, 20, 0]),
+    )
+
+    np.testing.assert_array_equal(labels, [True, False, True, False, False])
+    assert labels.sum() == 2
 
 
 def test_calibration_split_is_stable():

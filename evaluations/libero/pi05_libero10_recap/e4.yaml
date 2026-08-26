@@ -1,0 +1,22 @@
+# @package _global_
+defaults:
+  - common
+  - _self_
+
+experiment:
+  arm: recap
+
+rollout:
+  model:
+    openpi:
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        use_action_steering: true
+        use_recap_cfg: true
+        recap_unconditional_prob: 0.1
+        recap_guidance_scale: 1.5
+        recap_positive_suffix: "\nAdvantage: positive"
+  online_world_pilot:
+    enabled: true
+    intervention_mode: none

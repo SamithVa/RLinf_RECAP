@@ -19,7 +19,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 import torch
+from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -74,6 +76,11 @@ def _load(relative_path: str):
     return OmegaConf.load(REPO_ROOT / relative_path)
 
 
+def _compose(config_name: str):
+    with initialize_config_dir(config_dir=str(REPO_ROOT / "examples/sft/config")):
+        return compose(config_name=config_name)
+
+
 def test_training_matrix_keeps_task_identity_and_step_contract() -> None:
     base = _load("examples/sft/config/pi05_libero_task7_world_pilot_base.yaml")
     world_pilot = base.data.world_pilot
@@ -107,6 +114,121 @@ def test_training_arms_only_change_world_pilot_pathways() -> None:
         assert world_pilot.use_latent_steering is use_latent
         assert world_pilot.use_action_steering is use_action
         assert cfg.data.world_pilot.include_wam is enabled
+
+
+def test_libero10_recap_matrix_uses_all_tasks_and_failed_only_for_recap() -> None:
+    expected = {
+        "e0": ("baseline", False, False, False, False, [True], 376, 101_439),
+        "e1": ("latent_steering", True, True, False, False, [True], 376, 101_439),
+        "e2": ("action_steering", True, False, True, False, [True], 376, 101_439),
+        "e3": ("full", True, True, True, False, [True], 376, 101_439),
+        "e4": ("recap", True, True, True, True, [True, False], 500, 137_752),
+    }
+    for suffix, values in expected.items():
+        cfg = _compose(f"pi05_libero10_recap_{suffix}")
+        arm, enabled, latent, action, recap, outcomes, episodes, frames = values
+        pilot = cfg.actor.model.openpi.world_pilot
+        assert cfg.experiment.arm == arm
+        assert cfg.data.world_pilot.task_ids == list(range(10))
+        assert cfg.data.world_pilot.outcomes == outcomes
+        assert cfg.data.world_pilot.expected_episode_count == episodes
+        assert cfg.data.world_pilot.expected_frame_count == frames
+        assert cfg.data.world_pilot.include_wam is enabled
+        assert pilot.enabled is enabled
+        assert pilot.use_latent_steering is latent
+        assert pilot.use_action_steering is action
+        assert pilot.use_recap_cfg is recap
+        assert cfg.actor.micro_batch_size == 32
+        assert cfg.actor.global_batch_size == 128
+        assert cfg.actor.model.num_action_chunks == 5
+        assert cfg.actor.model.openpi.action_chunk == 5
+        expected_steps = 3_228 if suffix == "e4" else 2_376
+        expected_warmup = 323 if suffix == "e4" else 238
+        assert cfg.actor.optim.lr_warmup_steps == expected_warmup
+        assert cfg.runner.max_epochs == 3
+        assert cfg.runner.max_steps == expected_steps
+        assert cfg.runner.save_interval == expected_steps
+
+
+def test_libero10_recap_only_disables_wam_steering() -> None:
+    cfg = _compose("pi05_libero10_recap_only")
+    pilot = cfg.actor.model.openpi.world_pilot
+
+    assert cfg.experiment.arm == "recap_only"
+    assert cfg.data.world_pilot.enabled is True
+    assert cfg.data.world_pilot.include_wam is False
+    assert cfg.data.world_pilot.outcomes == [True, False]
+    assert pilot.enabled is True
+    assert pilot.use_latent_steering is False
+    assert pilot.use_action_steering is False
+    assert pilot.use_recap_cfg is True
+    assert cfg.runner.max_steps == 3_228
+
+
+def test_libero10_recap_eval_uses_full_balanced_protocol() -> None:
+    expected = {
+        "e0": ("baseline", False, False, False),
+        "e1": ("latent_steering", True, False, False),
+        "e2": ("action_steering", False, True, False),
+        "e3": ("full", True, True, False),
+        "e4": ("recap", True, True, True),
+    }
+    with initialize_config_dir(config_dir=str(REPO_ROOT / "evaluations/libero")):
+        for suffix, values in expected.items():
+            cfg = compose(config_name=f"pi05_libero10_recap/{suffix}")
+            arm, latent, action, recap = values
+            pilot = cfg.rollout.model.openpi.world_pilot
+            assert cfg.experiment.arm == arm
+            assert cfg.cluster.component_placement.env == "0-5"
+            assert cfg.cluster.component_placement.rollout == "0-5"
+            assert cfg.env.eval.total_num_envs == 48
+            assert cfg.env.eval.episodes_per_task == 50
+            assert cfg.env.eval.max_steps_per_rollout_epoch == 5720
+            assert cfg.runner.expected_num_trajectories == 500
+            assert cfg.rollout.execution_action_chunks == 5
+            assert cfg.rollout.model.num_action_chunks == 5
+            assert cfg.rollout.model.openpi.action_chunk == 5
+            assert pilot.use_latent_steering is latent
+            assert pilot.use_action_steering is action
+            assert pilot.use_recap_cfg is recap
+
+
+def test_libero10_recap_only_eval_disables_online_wam() -> None:
+    with initialize_config_dir(config_dir=str(REPO_ROOT / "evaluations/libero")):
+        cfg = compose(config_name="pi05_libero10_recap/recap_only")
+
+    pilot = cfg.rollout.model.openpi.world_pilot
+    assert cfg.experiment.arm == "recap_only"
+    assert pilot.enabled is True
+    assert pilot.use_latent_steering is False
+    assert pilot.use_action_steering is False
+    assert pilot.use_recap_cfg is True
+    assert cfg.rollout.online_world_pilot.enabled is False
+
+
+def test_world_pilot_eval_rejects_incomplete_balanced_results() -> None:
+    from rlinf.runners.world_pilot_eval_runner import validate_balanced_eval_metrics
+
+    cfg = OmegaConf.create(
+        {
+            "runner": {"expected_num_trajectories": 500},
+            "env": {
+                "eval": {
+                    "episodes_per_task": 50,
+                    "task_id_filter": list(range(10)),
+                }
+            },
+        }
+    )
+    metrics = {"num_trajectories": 500}
+    metrics.update(
+        {f"task_{task_id:02d}/num_trajectories": 50 for task_id in range(10)}
+    )
+    validate_balanced_eval_metrics(cfg, metrics)
+
+    metrics["task_07/num_trajectories"] = 49
+    with pytest.raises(RuntimeError, match="task 7"):
+        validate_balanced_eval_metrics(cfg, metrics)
 
 
 def test_evaluation_always_filters_benchmark_task_seven() -> None:
@@ -290,6 +412,7 @@ def test_world_pilot_dataset_routes_only_selected_condition_fields() -> None:
             del index
             return {
                 "prompt": "task",
+                "advantage": True,
                 "actions": np.zeros((10, 7), dtype=np.float32),
                 "world_pilot_future_latent": np.zeros(
                     (16, 2, 28, 28), dtype=np.float16
@@ -307,3 +430,20 @@ def test_world_pilot_dataset_routes_only_selected_condition_fields() -> None:
     sample = dataset[0]
     assert "world_pilot_future_latent" in sample
     assert "world_pilot_action_prior" not in sample
+    assert sample["advantage"] is True
+
+
+def test_world_pilot_recap_config_defaults() -> None:
+    from rlinf.models.embodiment.openpi.world_pilot_action_model import (
+        requires_world_pilot_sampling,
+    )
+    from rlinf.models.embodiment.openpi.world_pilot_conditioning import (
+        WorldPilotConfig,
+    )
+
+    config = WorldPilotConfig(enabled=True, use_recap_cfg=True)
+    assert config.recap_positive_suffix == "\nAdvantage: positive"
+    assert config.recap_unconditional_prob == 0.1
+    assert config.recap_guidance_scale == 1.5
+    assert requires_world_pilot_sampling(config) is True
+    assert requires_world_pilot_sampling(WorldPilotConfig()) is False

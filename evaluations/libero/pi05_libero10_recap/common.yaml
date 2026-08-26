@@ -1,0 +1,31 @@
+# @package _global_
+defaults:
+  - /pi05_libero10_world_pilot/common
+  - _self_
+
+cluster:
+  component_placement:
+    env: ${oc.env:RLINF_WORLD_PILOT_EVAL_ENV_ACCELERATORS,0-5}
+    rollout: ${oc.env:RLINF_WORLD_PILOT_EVAL_ROLLOUT_ACCELERATORS,0-5}
+
+experiment:
+  output_root: ${oc.env:RLINF_WORLD_PILOT_FULL500_EVAL_ROOT,${oc.env:REPO_PATH}/results/pi05_libero10_recap_matrix_q40_bs32_ep3_from6000_v1_eval_full500}
+
+env:
+  eval:
+    total_num_envs: 48
+    max_steps_per_rollout_epoch: 5720
+
+rollout:
+  execution_action_chunks: 5
+  model:
+    num_action_chunks: 5
+    openpi:
+      action_chunk: 5
+      world_pilot:
+        action_horizon: 10
+        paired_cache_schema: starvla.cosmos-libero-visual-value.v3
+        use_recap_cfg: false
+        recap_unconditional_prob: 0.1
+        recap_guidance_scale: 1.5
+        recap_positive_suffix: "\nAdvantage: positive"

@@ -79,6 +79,31 @@ def aggregate_world_pilot_metrics(
     }
 
 
+def validate_balanced_eval_metrics(cfg: Any, metrics: dict[str, Any]) -> None:
+    """Reject incomplete balanced evaluation results."""
+    expected = cfg.runner.get("expected_num_trajectories")
+    if expected is None:
+        return
+    actual = int(metrics.get("num_trajectories", 0))
+    if actual != int(expected):
+        raise RuntimeError(
+            f"Evaluation produced {actual} trajectories; expected {int(expected)}"
+        )
+
+    episodes_per_task = cfg.env.eval.get("episodes_per_task")
+    task_ids = cfg.env.eval.get("task_id_filter")
+    if episodes_per_task is None or task_ids is None:
+        return
+    for task_id in task_ids:
+        key = f"task_{int(task_id):02d}/num_trajectories"
+        task_actual = int(metrics.get(key, 0))
+        if task_actual != int(episodes_per_task):
+            raise RuntimeError(
+                f"Evaluation produced {task_actual} trajectories for task "
+                f"{int(task_id)}; expected {int(episodes_per_task)}"
+            )
+
+
 class WorldPilotEvalRunner(EmbodiedEvalRunner):
     """Run evaluation and persist the no-value World Pilot contract."""
 
@@ -86,6 +111,7 @@ class WorldPilotEvalRunner(EmbodiedEvalRunner):
         started_at = time.time()
         started = time.perf_counter()
         eval_metrics = self.evaluate()
+        validate_balanced_eval_metrics(self.cfg, eval_metrics)
         prefixed_metrics = {f"eval/{key}": value for key, value in eval_metrics.items()}
         self.logger.info(prefixed_metrics)
         self.metric_logger.log(step=0, data=prefixed_metrics)
@@ -127,4 +153,8 @@ class WorldPilotEvalRunner(EmbodiedEvalRunner):
         return payload
 
 
-__all__ = ["WorldPilotEvalRunner", "aggregate_world_pilot_metrics"]
+__all__ = [
+    "WorldPilotEvalRunner",
+    "aggregate_world_pilot_metrics",
+    "validate_balanced_eval_metrics",
+]

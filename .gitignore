@@ -24,3 +24,5 @@ PKG-INFO
 .claude/settings.json
 model/
 *.whl
+datasets/
+results/

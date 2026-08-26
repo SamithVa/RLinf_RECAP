@@ -63,6 +63,19 @@ def test_cosmos_value_paths_require_complete_local_assets(tmp_path):
         paths.validate()
 
 
+def test_cosmos_value_paths_preserve_snapshot_filename(tmp_path):
+    policy_dir, base_model_dir = _make_local_assets(tmp_path)
+    blob = tmp_path / "extensionless_blob"
+    blob.write_bytes(b"test")
+    tokenizer = base_model_dir / "tokenizer" / "tokenizer.pth"
+    tokenizer.unlink()
+    tokenizer.symlink_to(blob)
+
+    paths = CosmosValuePaths.from_local_assets(policy_dir, base_model_dir)
+
+    assert paths.to_dict()["tokenizer_checkpoint"].endswith("tokenizer.pth")
+
+
 def test_cosmos_value_input_contract_is_strict_and_contiguous():
     primary = np.zeros((256, 256, 3), dtype=np.uint8)[:, ::-1]
     wrist = np.ones((128, 192, 3), dtype=np.uint8)

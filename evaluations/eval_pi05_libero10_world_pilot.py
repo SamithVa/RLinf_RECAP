@@ -69,7 +69,6 @@ def _validate_contract(cfg: DictConfig) -> None:
 
 
 @hydra.main(
-    version_base="1.1",
     config_path="libero",
     config_name="pi05_libero10_world_pilot_e0",
 )

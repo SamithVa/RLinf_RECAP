@@ -1,0 +1,40 @@
+defaults:
+  - pi05_libero10_recap_base
+  - _self_
+
+experiment:
+  arm: recap_only
+  expected_episode_count: 500
+  expected_frame_count: 137752
+  expected_steps: 3228
+  output_root: ${oc.env:RLINF_RECAP_ONLY_EXPERIMENT_ROOT,${oc.env:REPO_PATH}/results/pi05_libero10_recap_only_q40_bs32_ep3_from6000_v1}
+
+runner:
+  max_steps: 3228
+  save_interval: 3228
+
+data:
+  world_pilot:
+    enabled: true
+    include_wam: false
+    selection: all_tasks_success_failure
+    outcomes: [true, false]
+    expected_episode_count: 500
+    expected_frame_count: 137752
+    advantage_dir: ${oc.env:RLINF_COSMOS_ADVANTAGE_DIR,${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/advantages}
+    advantage_tag: recap_n5_q40_fail300
+
+actor:
+  model:
+    openpi:
+      world_pilot:
+        enabled: true
+        use_latent_steering: false
+        use_action_steering: false
+        use_recap_cfg: true
+        condition_dropout_mode: none
+        recap_unconditional_prob: 0.1
+        recap_guidance_scale: 1.5
+        recap_positive_suffix: "\nAdvantage: positive"
+  optim:
+    lr_warmup_steps: 323

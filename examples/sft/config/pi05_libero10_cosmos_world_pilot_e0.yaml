@@ -1,0 +1,26 @@
+defaults:
+  - pi05_libero10_cosmos_world_pilot_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:REPO_PATH}/examples/embodiment/config/
+
+experiment:
+  arm: baseline
+
+data:
+  world_pilot:
+    enabled: false
+    include_wam: false
+
+actor:
+  model:
+    openpi:
+      world_pilot:
+        enabled: false
+        use_latent_steering: false
+        use_action_steering: false

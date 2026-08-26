@@ -93,7 +93,7 @@ class CosmosValuePaths:
         """Return JSON-serializable absolute paths."""
 
         return {
-            name: str(Path(path).expanduser().resolve())
+            name: str(Path(path).expanduser().absolute())
             for name, path in asdict(self).items()
         }
 
@@ -323,8 +323,10 @@ class CosmosValueAdapter:
                 "dedicated Cosmos interpreter"
             ) from exc
 
-        checkpoint = str(self.paths.policy_checkpoint.resolve())
-        tokenizer = str(self.paths.tokenizer_checkpoint.resolve())
+        # Keep Hugging Face snapshot filenames: Cosmos selects the loader from
+        # the .pt/.pth suffix, which is absent from extensionless blob targets.
+        checkpoint = str(self.paths.policy_checkpoint.absolute())
+        tokenizer = str(self.paths.tokenizer_checkpoint.absolute())
         config = SimpleNamespace(
             config="cosmos_predict2_2b_480p_libero__inference_only",
             config_file="cosmos_policy/config/config.py",

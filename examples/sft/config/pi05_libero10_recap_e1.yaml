@@ -1,0 +1,19 @@
+defaults:
+  - pi05_libero10_recap_base
+  - _self_
+
+experiment:
+  arm: latent_steering
+
+data:
+  world_pilot:
+    enabled: true
+    include_wam: true
+
+actor:
+  model:
+    openpi:
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        condition_dropout_mode: latent

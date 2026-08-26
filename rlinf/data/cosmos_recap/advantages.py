@@ -24,10 +24,13 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
+from typing import Literal
 
 import numpy as np
 
 from rlinf.data.process.advantage import apply_boolean_label, quantile_threshold
+
+AdvantageLabelRule = Literal["starvla", "top_fraction"]
 
 
 @dataclass(frozen=True)
@@ -244,10 +247,22 @@ def compute_task_threshold(
     train_advantages: list[np.ndarray],
     *,
     positive_fraction: float,
+    label_rule: AdvantageLabelRule = "starvla",
 ) -> float:
-    """Fit a task threshold from failures, falling back to all train frames."""
+    """Fit a per-task threshold using the selected RECAP labeling rule.
 
-    source = failure_advantages or train_advantages
+    ``starvla`` preserves the released pipeline: fit on failed training
+    episodes, falling back to all training frames when no failures exist.
+    ``top_fraction`` fits on every training frame so the requested top fraction
+    is independent of episode outcome.
+    """
+
+    if label_rule == "starvla":
+        source = failure_advantages or train_advantages
+    elif label_rule == "top_fraction":
+        source = train_advantages
+    else:
+        raise ValueError(f"Unsupported advantage label rule: {label_rule!r}")
     if not source:
         raise ValueError("At least one training episode is required")
     values = np.concatenate([np.asarray(item) for item in source])
@@ -259,18 +274,52 @@ def make_advantage_labels(
     *,
     success: bool,
     threshold: float,
+    label_rule: AdvantageLabelRule = "starvla",
 ) -> np.ndarray:
-    """Label all success frames positive and threshold failed episodes."""
+    """Convert continuous advantages to labels under one explicit rule."""
 
     continuous = np.asarray(continuous)
     if continuous.ndim != 1:
         raise ValueError(f"continuous must be one-dimensional, got {continuous.shape}")
-    if success:
+    if label_rule == "starvla" and success:
         return np.ones(continuous.shape, dtype=np.bool_)
+    if label_rule not in {"starvla", "top_fraction"}:
+        raise ValueError(f"Unsupported advantage label rule: {label_rule!r}")
     return np.asarray(
         apply_boolean_label(continuous, threshold, inclusive=True),
         dtype=np.bool_,
     )
+
+
+def make_exact_top_fraction_labels(
+    continuous: np.ndarray,
+    *,
+    positive_fraction: float,
+    tie_breaker: np.ndarray | None = None,
+) -> np.ndarray:
+    """Select exactly the highest requested fraction with deterministic ties."""
+
+    continuous = np.asarray(continuous)
+    if continuous.ndim != 1:
+        raise ValueError(f"continuous must be one-dimensional, got {continuous.shape}")
+    if not 0.0 < positive_fraction < 1.0:
+        raise ValueError("positive_fraction must be in (0, 1)")
+    if not np.isfinite(continuous).all():
+        raise ValueError("continuous must contain only finite values")
+    if tie_breaker is None:
+        tie_breaker = np.arange(continuous.size, dtype=np.int64)
+    else:
+        tie_breaker = np.asarray(tie_breaker)
+        if tie_breaker.shape != continuous.shape:
+            raise ValueError(
+                "tie_breaker must match continuous shape, got "
+                f"{tie_breaker.shape} and {continuous.shape}"
+            )
+    positive_count = int(np.ceil(continuous.size * positive_fraction))
+    order = np.lexsort((tie_breaker, -continuous.astype(np.float64, copy=False)))
+    labels = np.zeros(continuous.shape, dtype=np.bool_)
+    labels[order[:positive_count]] = True
+    return labels
 
 
 __all__ = [
@@ -280,6 +329,7 @@ __all__ = [
     "compute_task_threshold",
     "fit_isotonic_increasing",
     "make_advantage_labels",
+    "make_exact_top_fraction_labels",
     "make_rewards_and_returns",
     "normalize_minus_one_zero",
     "stable_episode_split",

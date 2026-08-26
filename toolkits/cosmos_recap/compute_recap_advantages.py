@@ -43,11 +43,13 @@ from rlinf.data.cosmos_recap import (  # noqa: E402
     cosmos_rollout_fingerprint,
     fit_isotonic_increasing,
     make_advantage_labels,
+    make_exact_top_fraction_labels,
     make_rewards_and_returns,
     normalize_minus_one_zero,
     normalize_task_description,
     read_cosmos_rollout_episodes,
     stable_episode_split,
+    stable_sample_seed,
     validate_cosmos_rollout_cache,
 )
 
@@ -102,6 +104,26 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--gamma", type=float, default=1.0)
     parser.add_argument("--failure-reward", type=float, default=-300.0)
     parser.add_argument("--positive-fraction", type=float, default=0.3)
+    parser.add_argument(
+        "--label-rule",
+        choices=("starvla", "top_fraction"),
+        default="starvla",
+        help=(
+            "starvla fits thresholds on failed training episodes and forces "
+            "successful frames positive; top_fraction thresholds all training "
+            "frames and labels every frame only by its advantage"
+        ),
+    )
+    parser.add_argument(
+        "--threshold-tie-policy",
+        choices=("inclusive", "exact"),
+        default="inclusive",
+        help=(
+            "inclusive preserves advantage >= threshold; exact deterministically "
+            "selects exactly the requested fraction from the threshold-fitting "
+            "training population"
+        ),
+    )
     parser.add_argument("--validation-fraction", type=float, default=0.2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--overwrite", action="store_true")
@@ -255,9 +277,14 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     thresholds: dict[tuple[str, str], float] = {}
     task_provenance: dict[tuple[str, str], dict[str, Any]] = {}
     episode_outputs: dict[str, dict[str, np.ndarray]] = {}
+    exact_labels_by_name: dict[str, np.ndarray] = {}
     for task_key in sorted({episode.task_key for episode in episodes}):
-        task_episodes = [episode for episode in episodes if episode.task_key == task_key]
-        train_episodes = [episode for episode in task_episodes if episode.split == "train"]
+        task_episodes = [
+            episode for episode in episodes if episode.task_key == task_key
+        ]
+        train_episodes = [
+            episode for episode in task_episodes if episode.split == "train"
+        ]
         if not train_episodes:
             raise RuntimeError(f"No train-split calibration episodes for {task_key}")
         train_values = np.concatenate([episode.values for episode in train_episodes])
@@ -310,22 +337,72 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             failure_advantages,
             train_advantages,
             positive_fraction=args.positive_fraction,
+            label_rule=args.label_rule,
         )
         thresholds[task_key] = threshold
         task_provenance[task_key] = {
             "name": _task_name(task_key, episodes),
             "description": task_episodes[0].episode.task_description,
             "task_id": task_episodes[0].episode.task_id,
-            "train_episodes": [
-                episode.episode.path.name for episode in train_episodes
-            ],
+            "train_episodes": [episode.episode.path.name for episode in train_episodes],
             "validation_episodes": [
                 episode.episode.path.name
                 for episode in task_episodes
                 if episode.split == "validation"
             ],
-            "threshold_source": "failure" if failure_advantages else "all_train",
+            "threshold_source": (
+                "all_train"
+                if args.label_rule == "top_fraction"
+                else "failure"
+                if failure_advantages
+                else "all_train"
+            ),
+            "label_rule": args.label_rule,
+            "threshold_tie_policy": args.threshold_tie_policy,
         }
+        if args.threshold_tie_policy == "exact":
+            if args.label_rule == "starvla":
+                ranking_episodes = [
+                    episode for episode in train_episodes if not episode.episode.success
+                ]
+            else:
+                ranking_episodes = train_episodes
+            if ranking_episodes:
+                ranking_values = np.concatenate(
+                    [
+                        episode_outputs[episode.episode.path.name][
+                            "advantage_continuous"
+                        ]
+                        for episode in ranking_episodes
+                    ]
+                )
+                tie_breakers = np.concatenate(
+                    [
+                        np.asarray(
+                            [
+                                stable_sample_seed(
+                                    args.seed,
+                                    episode.episode.path.name,
+                                    frame_index,
+                                )
+                                for frame_index in range(episode.episode.num_frames)
+                            ],
+                            dtype=np.int64,
+                        )
+                        for episode in ranking_episodes
+                    ]
+                )
+                ranking_labels = make_exact_top_fraction_labels(
+                    ranking_values,
+                    positive_fraction=args.positive_fraction,
+                    tie_breaker=tie_breakers,
+                )
+                offset = 0
+                for episode in ranking_episodes:
+                    name = episode.episode.path.name
+                    stop = offset + episode.episode.num_frames
+                    exact_labels_by_name[name] = ranking_labels[offset:stop]
+                    offset = stop
 
     output_root = args.output_dir / args.tag
     output_root.mkdir(parents=True, exist_ok=True)
@@ -345,6 +422,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         calibration.attrs["gamma"] = args.gamma
         calibration.attrs["failure_reward"] = args.failure_reward
         calibration.attrs["positive_fraction"] = args.positive_fraction
+        calibration.attrs["label_rule"] = args.label_rule
         calibration.attrs["validation_fraction"] = args.validation_fraction
         calibration.attrs["seed"] = args.seed
         for task_key, model in models.items():
@@ -353,6 +431,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             group.attrs["task_description"] = provenance["description"]
             group.attrs["advantage_threshold"] = thresholds[task_key]
             group.attrs["threshold_source"] = provenance["threshold_source"]
+            group.attrs["label_rule"] = provenance["label_rule"]
+            group.attrs["threshold_tie_policy"] = provenance["threshold_tie_policy"]
             group.attrs["train_episodes_json"] = json.dumps(
                 provenance["train_episodes"]
             )
@@ -369,11 +449,14 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         name = episode.path.name
         output = episode_outputs[name]
         threshold = thresholds[cached.task_key]
-        labels = make_advantage_labels(
-            output["advantage_continuous"],
-            success=episode.success,
-            threshold=threshold,
-        )
+        labels = exact_labels_by_name.get(name)
+        if labels is None:
+            labels = make_advantage_labels(
+                output["advantage_continuous"],
+                success=episode.success,
+                threshold=threshold,
+                label_rule=args.label_rule,
+            )
         sidecar_path = cosmos_advantage_sidecar_path(
             args.output_dir,
             args.tag,
@@ -405,6 +488,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             sidecar.attrs["gamma"] = args.gamma
             sidecar.attrs["failure_reward"] = args.failure_reward
             sidecar.attrs["positive_fraction"] = args.positive_fraction
+            sidecar.attrs["label_rule"] = args.label_rule
+            sidecar.attrs["threshold_tie_policy"] = args.threshold_tie_policy
             sidecar.attrs["advantage_threshold"] = threshold
             sidecar.attrs["return_min"] = return_min
             sidecar.attrs["return_max"] = return_max
@@ -415,9 +500,15 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         os.replace(temporary_sidecar, sidecar_path)
         summaries.append(
             {
+                # Keep both names for compatibility with the released StarVLA
+                # visualization scripts and RLinf's explicit provenance key.
+                "episode": name,
                 "source_episode": name,
+                "suite": episode.suite,
+                "task_id": episode.task_id,
                 "success": episode.success,
                 "split": cached.split,
+                "frames": episode.num_frames,
                 "num_frames": episode.num_frames,
                 "positive_frames": int(labels.sum()),
                 "positive_rate": float(labels.mean()),
@@ -428,7 +519,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         )
 
     all_advantages = np.concatenate(
-        [episode_outputs[episode.episode.path.name]["advantage_continuous"] for episode in episodes]
+        [
+            episode_outputs[episode.episode.path.name]["advantage_continuous"]
+            for episode in episodes
+        ]
     )
     payload = {
         "schema_version": COSMOS_ADVANTAGE_SCHEMA_VERSION,
@@ -442,6 +536,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "gamma": args.gamma,
             "failure_reward": args.failure_reward,
             "positive_fraction": args.positive_fraction,
+            "label_rule": args.label_rule,
+            "threshold_tie_policy": args.threshold_tie_policy,
             "validation_fraction": args.validation_fraction,
             "seed": args.seed,
             "return_min": return_min,
@@ -450,7 +546,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "counts": {
             "episodes": len(episodes),
             "success_episodes": sum(episode.episode.success for episode in episodes),
-            "failure_episodes": sum(not episode.episode.success for episode in episodes),
+            "failure_episodes": sum(
+                not episode.episode.success for episode in episodes
+            ),
             "train_episodes": sum(episode.split == "train" for episode in episodes),
             "validation_episodes": sum(
                 episode.split == "validation" for episode in episodes

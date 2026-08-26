@@ -1,0 +1,39 @@
+defaults:
+  - pi05_libero10_cosmos_world_pilot_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+
+runner:
+  max_epochs: 3
+  max_steps: 2376
+  save_interval: 2376
+
+experiment:
+  task_id: null
+  expected_episode_count: 376
+  expected_frame_count: 101439
+  expected_steps: 2376
+
+data:
+  world_pilot:
+    selection: all_tasks_success
+    outcomes: [true]
+    expected_episode_count: 376
+    expected_frame_count: 101439
+
+actor:
+  micro_batch_size: 32
+  global_batch_size: 128
+  model:
+    num_action_chunks: 5
+    openpi:
+      action_chunk: 5
+      world_pilot:
+        action_horizon: 10
+        use_recap_cfg: false
+  optim:
+    lr_warmup_steps: 238

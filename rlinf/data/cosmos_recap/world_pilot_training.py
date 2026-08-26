@@ -31,7 +31,29 @@ from .contracts import (
 )
 from .lerobot_io import PackedLeRobotV3FrameReader, read_openpi_episode_states
 from .lerobot_training import _read_openpi_episode_actions
-from .libero import openpi_world_pilot_actions_from_cosmos_rollout
+from .libero import (
+    openpi_actions_from_cosmos_rollout,
+    openpi_images_from_cosmos_rollout,
+    openpi_state_from_cosmos_proprio,
+    openpi_world_pilot_actions_from_cosmos_rollout,
+)
+from .rollouts import (
+    CosmosRolloutEpisode,
+    cosmos_advantage_sidecar_path,
+    cosmos_rollout_cache_path,
+    decode_cosmos_rollout_jpeg,
+    read_cosmos_rollout_episodes,
+)
+
+# Released StarVLA/Cosmos-Policy demo cache schemas that the World Pilot data
+# path can consume directly.  These files already store ``future_visual_latent``
+# and a signed ``predicted_action`` chunk but also keep a scalar ``value`` that
+# the World Pilot experiment must not read, cache, or transport.
+COMPATIBLE_COSMOS_POLICY_CACHE_SCHEMAS = frozenset(
+    {
+        "starvla.cosmos-libero-visual-value.v3",
+    }
+)
 
 
 def _world_pilot_cache_path(cache_dir: Path, episode: LeRobotV3Episode) -> Path:
@@ -380,6 +402,303 @@ class WorldPilotLeRobotTrainingDataset:
             pass
 
 
+class WorldPilotCosmosPolicyTrainingDataset:
+    """Read Cosmos-Policy demo rollouts and their StarVLA paired cache.
+
+    This is the Cosmos-Policy analog of ``WorldPilotLeRobotTrainingDataset``.
+    Observations are decoded from the released ``all_episodes`` JPEG/proprio
+    rollouts, expert actions and states are mapped to OpenPI semantics, and the
+    paired ``future_visual_latent``/``predicted_action`` are read from the
+    StarVLA ``.cosmos-visual-value.hdf5`` cache.  The cached scalar ``value`` is
+    never read.
+    """
+
+    def __init__(
+        self,
+        *,
+        dataset_dir: str | Path,
+        paired_cache_dir: str | Path | None,
+        task_description: str | None,
+        task_ids: list[int] | tuple[int, ...] | None,
+        episode_ids: list[int] | tuple[int, ...] | None,
+        outcomes: list[bool] | tuple[bool, ...] | None,
+        expected_episode_count: int | None,
+        expected_frame_count: int | None,
+        action_horizon: int,
+        include_wam: bool,
+        shuffle_pair: bool = False,
+        shuffle_seed: int = 0,
+        verify_cache: bool = True,
+        max_open_files: int = 4,
+    ) -> None:
+        self.dataset_dir = Path(dataset_dir).expanduser().resolve()
+        self.paired_cache_dir = (
+            Path(paired_cache_dir).expanduser().resolve()
+            if paired_cache_dir is not None
+            else None
+        )
+        self.task_description = (
+            normalize_task_description(task_description)
+            if task_description is not None
+            else None
+        )
+        self.action_horizon = int(action_horizon)
+        self.source_frequency_hz = 1.0
+        self.target_frequency_hz = 1.0
+        self.include_wam = bool(include_wam)
+        self.shuffle_pair = bool(shuffle_pair)
+        self.shuffle_seed = int(shuffle_seed)
+        self.max_open_files = int(max_open_files)
+        if self.action_horizon < 1:
+            raise ValueError("action_horizon must be positive")
+        if self.include_wam and self.paired_cache_dir is None:
+            raise ValueError("paired_cache_dir is required when include_wam=true")
+        if self.max_open_files < 1:
+            raise ValueError("max_open_files must be positive")
+
+        episodes = read_cosmos_rollout_episodes(
+            self.dataset_dir,
+            suites={"libero_10"},
+            task_ids=None if task_ids is None else {int(value) for value in task_ids},
+            episode_ids=(
+                None if episode_ids is None else {int(value) for value in episode_ids}
+            ),
+            outcomes=None if outcomes is None else {bool(value) for value in outcomes},
+        )
+        if self.task_description is not None:
+            episodes = [
+                episode
+                for episode in episodes
+                if normalize_task_description(episode.task_description)
+                == self.task_description
+            ]
+        if not episodes:
+            raise ValueError("The Cosmos-Policy dataset contains no matching episodes")
+        if expected_episode_count is not None and len(episodes) != int(
+            expected_episode_count
+        ):
+            raise ValueError(
+                f"Cosmos-Policy episode count is {len(episodes)}; "
+                f"expected {expected_episode_count}"
+            )
+        total_frames = sum(episode.num_frames for episode in episodes)
+        if expected_frame_count is not None and total_frames != int(
+            expected_frame_count
+        ):
+            raise ValueError(
+                f"Cosmos-Policy frame count is {total_frames}; "
+                f"expected {expected_frame_count}"
+            )
+        self.episodes = tuple(episodes)
+        self._cumulative_frames = np.cumsum(
+            [episode.num_frames for episode in self.episodes], dtype=np.int64
+        )
+        if self.shuffle_pair and not self.include_wam:
+            raise ValueError("shuffle_pair requires include_wam=true")
+        self._pair_indices = (
+            np.random.default_rng(self.shuffle_seed)
+            .permutation(len(self))
+            .astype(np.int64)
+            if self.shuffle_pair
+            else None
+        )
+        self._source_files: OrderedDict[Path, Any] = OrderedDict()
+        self._cache_files: OrderedDict[Path, Any] = OrderedDict()
+        if self.include_wam and verify_cache:
+            self.validate_paired_cache()
+
+    def __len__(self) -> int:
+        return int(self._cumulative_frames[-1])
+
+    def _resolve_index(self, index: int) -> tuple[CosmosRolloutEpisode, int]:
+        if index < 0:
+            index += len(self)
+        if not 0 <= index < len(self):
+            raise IndexError(index)
+        position = bisect.bisect_right(self._cumulative_frames, index)
+        start = 0 if position == 0 else int(self._cumulative_frames[position - 1])
+        return self.episodes[position], index - start
+
+    def _source_file(self, episode: CosmosRolloutEpisode):
+        handle = self._source_files.pop(episode.path, None)
+        if handle is None:
+            import h5py
+
+            handle = h5py.File(episode.path, "r")
+        self._source_files[episode.path] = handle
+        while len(self._source_files) > self.max_open_files:
+            _, old_handle = self._source_files.popitem(last=False)
+            old_handle.close()
+        return handle
+
+    def _cache_file(self, episode: CosmosRolloutEpisode):
+        assert self.paired_cache_dir is not None
+        path = cosmos_rollout_cache_path(self.paired_cache_dir, episode.path)
+        handle = self._cache_files.pop(path, None)
+        if handle is None:
+            import h5py
+
+            handle = h5py.File(path, "r")
+        self._cache_files[path] = handle
+        while len(self._cache_files) > self.max_open_files:
+            _, old_handle = self._cache_files.popitem(last=False)
+            old_handle.close()
+        return handle
+
+    def _cache_frame(self, global_index: int) -> tuple[CosmosRolloutEpisode, int]:
+        """Resolve the paired cache frame, optionally through a joint shuffle."""
+
+        if self._pair_indices is not None:
+            global_index = int(self._pair_indices[global_index])
+        return self._resolve_index(global_index)
+
+    def validate_paired_cache(self) -> None:
+        """Validate every selected paired StarVLA cache file before training."""
+
+        assert self.paired_cache_dir is not None
+        for episode in self.episodes:
+            path = cosmos_rollout_cache_path(self.paired_cache_dir, episode.path)
+            if not path.is_file():
+                raise FileNotFoundError(f"Missing Cosmos-Policy paired cache: {path}")
+            import h5py
+
+            with h5py.File(path, "r") as cache:
+                schema = str(cache.attrs.get("schema_version", ""))
+                if schema not in COMPATIBLE_COSMOS_POLICY_CACHE_SCHEMAS:
+                    raise ValueError(f"{path}: unexpected schema_version {schema!r}")
+                expected_shapes = {
+                    "future_visual_latent": (episode.num_frames, 16, 2, 28, 28),
+                    "predicted_action": (episode.num_frames, 16, 7),
+                    "completed": (episode.num_frames,),
+                }
+                for key, shape in expected_shapes.items():
+                    actual = tuple(cache[key].shape) if key in cache else None
+                    if actual != shape:
+                        raise ValueError(
+                            f"{path}: {key} shape {actual}; expected {shape}"
+                        )
+                if not np.asarray(cache["completed"], dtype=np.bool_).all():
+                    raise ValueError(f"{path}: cache is incomplete")
+                if not np.isfinite(cache["future_visual_latent"][:]).all():
+                    raise ValueError(f"{path}: future_visual_latent is non-finite")
+                if not np.isfinite(cache["predicted_action"][:]).all():
+                    raise ValueError(f"{path}: predicted_action is non-finite")
+
+    def _action_chunk(self, source: Any, frame_index: int) -> np.ndarray:
+        stop = min(frame_index + self.action_horizon, source["actions"].shape[0])
+        actions = np.asarray(source["actions"][frame_index:stop], dtype=np.float32)
+        if actions.shape[0] < self.action_horizon:
+            actions = np.concatenate(
+                [
+                    actions,
+                    np.repeat(
+                        actions[-1:],
+                        self.action_horizon - actions.shape[0],
+                        axis=0,
+                    ),
+                ],
+                axis=0,
+            )
+        return openpi_actions_from_cosmos_rollout(actions)
+
+    def __getitem__(self, index: int) -> dict[str, Any]:
+        episode, frame_index = self._resolve_index(int(index))
+        source = self._source_file(episode)
+        primary, wrist = openpi_images_from_cosmos_rollout(
+            decode_cosmos_rollout_jpeg(source["primary_images_jpeg"][frame_index]),
+            decode_cosmos_rollout_jpeg(source["wrist_images_jpeg"][frame_index]),
+        )
+        sample: dict[str, Any] = {
+            "image": primary,
+            "wrist_image": wrist,
+            "state": openpi_state_from_cosmos_proprio(
+                np.asarray(source["proprio"][frame_index], dtype=np.float32)
+            ),
+            "actions": self._action_chunk(source, frame_index),
+            "prompt": episode.task_description,
+        }
+        if self.include_wam:
+            pair_episode, pair_frame_index = self._cache_frame(int(index))
+            cache = self._cache_file(pair_episode)
+            sample["world_pilot_future_latent"] = np.asarray(
+                cache["future_visual_latent"][pair_frame_index], dtype=np.float16
+            )
+            action_prior = _align_action_prior_numpy(
+                np.asarray(
+                    cache["predicted_action"][pair_frame_index], dtype=np.float32
+                ),
+                self.action_horizon,
+                source_frequency_hz=self.source_frequency_hz,
+                target_frequency_hz=self.target_frequency_hz,
+            )
+            sample["world_pilot_action_prior"] = action_prior
+        return sample
+
+    def close(self) -> None:
+        """Close process-local HDF5 handles."""
+
+        for handle in self._source_files.values():
+            handle.close()
+        self._source_files.clear()
+        for handle in self._cache_files.values():
+            handle.close()
+        self._cache_files.clear()
+
+    def __getstate__(self):
+        self.close()
+        state = self.__dict__.copy()
+        state["_source_files"] = OrderedDict()
+        state["_cache_files"] = OrderedDict()
+        return state
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
+
+
+class WorldPilotAdvantageDataset:
+    """Attach existing RECAP labels to Cosmos-Policy World Pilot frames."""
+
+    def __init__(self, dataset: Any, advantage_dir: str | Path, advantage_tag: str):
+        self._dataset = dataset
+        root = Path(advantage_dir).expanduser().resolve()
+        self._paths = {
+            episode.path: cosmos_advantage_sidecar_path(
+                root, advantage_tag, episode.path
+            )
+            for episode in dataset.episodes
+        }
+        self._files: OrderedDict[Path, Any] = OrderedDict()
+
+    def __len__(self) -> int:
+        return len(self._dataset)
+
+    def __getitem__(self, index: int) -> dict[str, Any]:
+        episode, frame_index = self._dataset._resolve_index(index)
+        sample = self._dataset[index]
+        path = self._paths[episode.path]
+        sidecar = self._files.pop(path, None)
+        if sidecar is None:
+            import h5py
+
+            sidecar = h5py.File(path, "r")
+        self._files[path] = sidecar
+        while len(self._files) > 8:
+            _, old = self._files.popitem(last=False)
+            old.close()
+        sample["advantage"] = bool(sidecar["advantage"][frame_index])
+        return sample
+
+    def __getstate__(self):
+        for handle in self._files.values():
+            handle.close()
+        state = self.__dict__.copy()
+        state["_files"] = OrderedDict()
+        return state
+
+
 class PreserveWorldPilotFieldsDataset:
     """Apply OpenPI transforms while retaining detached WAM fields."""
 
@@ -404,6 +723,8 @@ class PreserveWorldPilotFieldsDataset:
     def __getitem__(self, index: int) -> dict[str, Any]:
         sample = self._dataset[index]
         preserved: dict[str, Any] = {"prompt": sample["prompt"]}
+        if "advantage" in sample:
+            preserved["advantage"] = sample["advantage"]
         if self._include_wam:
             if self._include_latent:
                 preserved["world_pilot_future_latent"] = sample[
@@ -462,6 +783,7 @@ class WorldPilotDataLoaderImpl:
                 for key in (
                     "world_pilot_future_latent",
                     "world_pilot_action_prior",
+                    "advantage",
                     "prompt",
                 )
                 if key in batch
@@ -508,26 +830,63 @@ def build_openpi_world_pilot_dataloader(
     episode_ids = world_cfg.get("episode_ids")
     dataset_task_index = world_cfg.get("dataset_task_index")
     frame_count = world_cfg.get("expected_frame_count")
-    base_dataset = WorldPilotLeRobotTrainingDataset(
-        dataset_dir=world_cfg.dataset_dir,
-        paired_cache_dir=world_cfg.paired_cache_dir if include_wam else None,
-        task_description=(None if task_description is None else str(task_description)),
-        expected_episode_ids=(
-            None if episode_ids is None else [int(value) for value in episode_ids]
-        ),
-        expected_dataset_task_index=(
-            None if dataset_task_index is None else int(dataset_task_index)
-        ),
-        expected_frame_count=(None if frame_count is None else int(frame_count)),
-        action_horizon=int(config.model.action_horizon),
-        include_wam=include_wam,
-        shuffle_pair=bool(world_cfg.shuffle_pair),
-        shuffle_seed=int(world_cfg.base_seed),
-        verify_cache=True,
-        max_open_files=int(world_cfg.max_open_files),
-    )
+    episode_count = world_cfg.get("expected_episode_count")
+    source = str(world_cfg.get("source", "lerobot")).lower()
+    if source == "lerobot":
+        base_dataset = WorldPilotLeRobotTrainingDataset(
+            dataset_dir=world_cfg.dataset_dir,
+            paired_cache_dir=world_cfg.paired_cache_dir if include_wam else None,
+            task_description=(
+                None if task_description is None else str(task_description)
+            ),
+            expected_episode_ids=(
+                None if episode_ids is None else [int(value) for value in episode_ids]
+            ),
+            expected_dataset_task_index=(
+                None if dataset_task_index is None else int(dataset_task_index)
+            ),
+            expected_frame_count=(None if frame_count is None else int(frame_count)),
+            action_horizon=int(config.model.action_horizon),
+            include_wam=include_wam,
+            shuffle_pair=bool(world_cfg.shuffle_pair),
+            shuffle_seed=int(world_cfg.base_seed),
+            verify_cache=True,
+            max_open_files=int(world_cfg.max_open_files),
+        )
+    elif source == "cosmos_policy":
+        base_dataset = WorldPilotCosmosPolicyTrainingDataset(
+            dataset_dir=world_cfg.dataset_dir,
+            paired_cache_dir=world_cfg.paired_cache_dir if include_wam else None,
+            task_description=(
+                None if task_description is None else str(task_description)
+            ),
+            task_ids=world_cfg.get("task_ids"),
+            episode_ids=world_cfg.get("episode_ids"),
+            outcomes=world_cfg.get("outcomes"),
+            expected_episode_count=(
+                None if episode_count is None else int(episode_count)
+            ),
+            expected_frame_count=(None if frame_count is None else int(frame_count)),
+            action_horizon=int(config.model.action_horizon),
+            include_wam=include_wam,
+            shuffle_pair=bool(world_cfg.shuffle_pair),
+            shuffle_seed=int(world_cfg.base_seed),
+            verify_cache=True,
+            max_open_files=int(world_cfg.max_open_files),
+        )
+    else:
+        raise ValueError(
+            f"Unknown World Pilot data source {source!r}; "
+            "expected 'lerobot' or 'cosmos_policy'"
+        )
     base_dataset.source_frequency_hz = source_frequency_hz
     base_dataset.target_frequency_hz = target_frequency_hz
+    if bool(pilot_cfg.get("use_recap_cfg", False)):
+        base_dataset = WorldPilotAdvantageDataset(
+            base_dataset,
+            advantage_dir=world_cfg.advantage_dir,
+            advantage_tag=world_cfg.advantage_tag,
+        )
     transformed_dataset = PreserveWorldPilotFieldsDataset(
         base_dataset,
         [
@@ -573,6 +932,8 @@ def build_openpi_world_pilot_dataloader(
 
 __all__ = [
     "PreserveWorldPilotFieldsDataset",
+    "WorldPilotAdvantageDataset",
+    "WorldPilotCosmosPolicyTrainingDataset",
     "WorldPilotDataLoaderImpl",
     "WorldPilotLeRobotTrainingDataset",
     "build_openpi_world_pilot_dataloader",

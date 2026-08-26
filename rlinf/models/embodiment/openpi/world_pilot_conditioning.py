@@ -36,6 +36,10 @@ class WorldPilotConfig:
     enabled: bool = False
     use_latent_steering: bool = False
     use_action_steering: bool = False
+    use_recap_cfg: bool = False
+    recap_unconditional_prob: float = 0.1
+    recap_guidance_scale: float = 1.5
+    recap_positive_suffix: str = "\nAdvantage: positive"
     condition_dropout_prob: float = 0.3
     condition_dropout_mode: str = "joint"
     shuffle_pair: bool = False
@@ -65,6 +69,12 @@ class WorldPilotConfig:
     def __post_init__(self) -> None:
         if (self.use_latent_steering or self.use_action_steering) and not self.enabled:
             raise ValueError("World Pilot steering requires world_pilot.enabled=true")
+        if self.use_recap_cfg and not self.enabled:
+            raise ValueError("World Pilot RECAP requires world_pilot.enabled=true")
+        if not 0.0 <= self.recap_unconditional_prob <= 1.0:
+            raise ValueError("recap_unconditional_prob must be in [0, 1]")
+        if self.recap_guidance_scale < 0.0:
+            raise ValueError("recap_guidance_scale must be non-negative")
         if not 0.0 <= float(self.condition_dropout_prob) <= 1.0:
             raise ValueError("condition_dropout_prob must be in [0, 1]")
         if self.condition_dropout_mode not in {"none", "joint", "latent", "action"}:

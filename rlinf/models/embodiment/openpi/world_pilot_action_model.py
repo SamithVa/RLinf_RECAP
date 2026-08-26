@@ -24,14 +24,19 @@ anticipated-action token before the noisy action tokens in the Action Expert.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, Sequence
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from openpi.models import model as _model
 from openpi.models_pytorch.pi0_pytorch import make_att_2d_masks
 from torch.utils._pytree import tree_map
 
+from rlinf.models.embodiment.openpi.cosmos_recap_action_model import (
+    apply_cfg_velocity,
+    compute_cfg_routing_masks,
+)
 from rlinf.models.embodiment.openpi.openpi_action_model import (
     OpenPi0Config,
     OpenPi0ForRLActionPrediction,
@@ -52,6 +57,16 @@ class WorldPilotOpenPi0Config(OpenPi0Config):
     """Native OpenPI config carrying optional World Pilot adapters."""
 
     world_pilot: WorldPilotConfig = field(default_factory=WorldPilotConfig)
+
+
+def requires_world_pilot_sampling(config: WorldPilotConfig) -> bool:
+    """Return whether rollout needs the World Pilot sampling path."""
+
+    return bool(
+        config.use_latent_steering
+        or config.use_action_steering
+        or config.use_recap_cfg
+    )
 
 
 class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
@@ -127,6 +142,31 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         self._world_pilot_action_stats_set = False
         self._world_pilot_action_use_quantiles = False
         self._active_world_pilot_action_prior: torch.Tensor | None = None
+
+    def setup_wrappers(self, transforms=(), output_transforms=()):
+        super().setup_wrappers(transforms, output_transforms)
+        self._tokenize_transform = next(
+            (
+                item
+                for item in self._input_transform.transforms
+                if type(item).__name__ == "TokenizePrompt"
+            ),
+            None,
+        )
+
+    def _positive_prompts(self, prompts: Sequence[str], state: torch.Tensor):
+        suffix = self.config.world_pilot.recap_positive_suffix
+        tokens, masks = [], []
+        for prompt, sample_state in zip(prompts, state, strict=True):
+            result = self._tokenize_transform(
+                {"prompt": f"{prompt}{suffix}", "state": sample_state}
+            )
+            tokens.append(result["tokenized_prompt"])
+            masks.append(result["tokenized_prompt_mask"])
+        return (
+            torch.as_tensor(np.stack(tokens), device=state.device),
+            torch.as_tensor(np.stack(masks), device=state.device),
+        )
 
     def set_world_pilot_action_stats(
         self,
@@ -424,6 +464,8 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         *,
         future_latent: torch.Tensor | None,
         action_prior: torch.Tensor | None,
+        prompt_tokens: torch.Tensor | None = None,
+        prompt_masks: torch.Tensor | None = None,
     ) -> torch.Tensor:
         images, img_masks, lang_tokens, lang_masks, state = (
             self._preprocess_observation(observation, train=True)
@@ -433,6 +475,8 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         img_masks = [mask.to(device) for mask in img_masks]
         state = state.to(device)
         actions = actions.to(device=device, dtype=torch.float32)
+        if prompt_tokens is not None:
+            lang_tokens, lang_masks = prompt_tokens, prompt_masks
         time = self.sample_time(actions.shape[0], device)
         noise = self.sample_noise(actions.shape, device)
         x_t = time[:, None, None] * noise + (1.0 - time[:, None, None]) * actions
@@ -533,16 +577,43 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             future_latent = torch.as_tensor(future_latent, device=device)
         if action_prior is not None:
             action_prior = torch.as_tensor(action_prior, device=device)
+        prompt_tokens = prompt_masks = None
+        metrics = {}
+        if self.config.world_pilot.use_recap_cfg:
+            advantage = torch.as_tensor(data["advantage"], device=device).bool()
+            prompts = data["prompt"]
+            if isinstance(prompts, str):
+                prompts = [prompts] * actions.shape[0]
+            positive_tokens, positive_masks = self._positive_prompts(
+                prompts, observation.state
+            )
+            routing = compute_cfg_routing_masks(
+                advantage,
+                unconditional_prob=self.config.world_pilot.recap_unconditional_prob,
+            )
+            conditional = routing["conditional_mask"]
+            prompt_tokens = torch.where(
+                conditional[:, None], positive_tokens, observation.tokenized_prompt
+            )
+            prompt_masks = torch.where(
+                conditional[:, None],
+                positive_masks,
+                observation.tokenized_prompt_mask,
+            )
+            metrics["recap_positive_count"] = float(advantage.sum().item())
         loss = self._compute_flow_loss(
             observation,
             actions,
             future_latent=future_latent,
             action_prior=action_prior,
+            prompt_tokens=prompt_tokens,
+            prompt_masks=prompt_masks,
         )
         if use_action_chunk_loss:
             loss = loss[:, : self.config.action_chunk, : self.config.action_env_dim]
         scalar_loss = loss.mean()
-        return scalar_loss, {"loss": float(scalar_loss.detach().item())}
+        metrics["loss"] = float(scalar_loss.detach().item())
+        return scalar_loss, metrics
 
     def _build_prefix_cache(
         self,
@@ -633,10 +704,11 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         *,
         world_pilot_future_latent: torch.Tensor | None = None,
         world_pilot_action_prior: torch.Tensor | None = None,
+        recap_prompts: Sequence[str] | None = None,
     ) -> dict[str, torch.Tensor]:
         """Sample actions with optional paired World Pilot conditions."""
 
-        if not self._world_pilot_use_latent and not self._world_pilot_use_action:
+        if not requires_world_pilot_sampling(self.config.world_pilot):
             return super().sample_actions(
                 observation,
                 noise=noise,
@@ -664,8 +736,73 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             lang_masks.to(device),
             world_pilot_future_latent=world_pilot_future_latent,
         )
+        positive_prefix = None
+        if self.config.world_pilot.use_recap_cfg:
+            if recap_prompts is None:
+                raise ValueError("RECAP evaluation requires task prompts")
+            positive_tokens, positive_masks = self._positive_prompts(
+                recap_prompts, state
+            )
+            positive_prefix = self._build_prefix_cache(
+                images,
+                img_masks,
+                positive_tokens,
+                positive_masks,
+                world_pilot_future_latent=world_pilot_future_latent,
+            )
         self._active_world_pilot_action_prior = world_pilot_action_prior
         try:
+            if positive_prefix is not None:
+                batch_size = state.shape[0]
+                if noise is None:
+                    noise = self.sample_noise(
+                        (
+                            batch_size,
+                            self.config.action_horizon,
+                            self.config.action_dim,
+                        ),
+                        device,
+                    )
+                x_t = noise
+                chains = [x_t]
+                dt = torch.tensor(-1.0 / self.config.num_steps, device=device)
+                time = torch.tensor(1.0, device=device)
+                while time >= -dt / 2:
+                    expanded_time = time.expand(batch_size)
+                    base_velocity, _ = self.get_velocity(
+                        state, x_t, expanded_time, prefix[1], prefix[2]
+                    )
+                    positive_velocity, _ = self.get_velocity(
+                        state,
+                        x_t,
+                        expanded_time,
+                        positive_prefix[1],
+                        positive_prefix[2],
+                    )
+                    x_t = x_t + dt * apply_cfg_velocity(
+                        base_velocity,
+                        positive_velocity,
+                        self.config.world_pilot.recap_guidance_scale,
+                    )
+                    chains.append(x_t)
+                    time += dt
+                return {
+                    "actions": x_t,
+                    "chains": torch.stack(chains, dim=1),
+                    "denoise_inds": torch.full(
+                        (batch_size, self.config.num_steps),
+                        -1,
+                        dtype=torch.long,
+                        device=device,
+                    ),
+                    "prev_logprobs": torch.zeros(
+                        batch_size,
+                        self.config.action_chunk,
+                        self.config.action_env_dim,
+                        device=device,
+                    ),
+                    "prev_values": torch.zeros(batch_size, 1, device=device),
+                }
             return super()._sample_actions_with_prefix_cache(
                 state,
                 *prefix,
@@ -708,6 +845,11 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             compute_values=compute_values,
             world_pilot_future_latent=latent,
             world_pilot_action_prior=action_prior,
+            recap_prompts=(
+                list(env_obs["task_descriptions"])
+                if self.config.world_pilot.use_recap_cfg
+                else None
+            ),
         )
         actions = self.output_transform(
             {"actions": outputs["actions"], "state": observation.state}

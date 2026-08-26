@@ -27,10 +27,12 @@ import numpy as np
 from .contracts import CosmosEpisodeIdentity, parse_cosmos_episode_filename
 
 COSMOS_ROLLOUT_CACHE_SCHEMA_VERSION = "rlinf.cosmos-libero-rollout-cache.v1"
+STARVLA_COSMOS_POLICY_CACHE_SCHEMA_VERSION = "starvla.cosmos-libero-visual-value.v3"
 COMPATIBLE_COSMOS_ROLLOUT_CACHE_SCHEMAS = frozenset(
     {
         COSMOS_ROLLOUT_CACHE_SCHEMA_VERSION,
         "starvla.cosmos-libero-visual-value.v2",
+        STARVLA_COSMOS_POLICY_CACHE_SCHEMA_VERSION,
     }
 )
 COSMOS_ADVANTAGE_SCHEMA_VERSION = "rlinf.cosmos-libero-advantage.v1"
@@ -223,9 +225,7 @@ def cosmos_rollout_cache_path(
     source = Path(episode_path)
     identity = parse_cosmos_episode_filename(source)
     suffix = (
-        ".cosmos-visual-value.partial.hdf5"
-        if partial
-        else ".cosmos-visual-value.hdf5"
+        ".cosmos-visual-value.partial.hdf5" if partial else ".cosmos-visual-value.hdf5"
     )
     return Path(cache_dir) / identity.suite / f"{source.stem}{suffix}"
 
@@ -242,10 +242,7 @@ def cosmos_advantage_sidecar_path(
     source = Path(episode_path)
     identity = parse_cosmos_episode_filename(source)
     return (
-        Path(output_dir)
-        / tag
-        / identity.suite
-        / f"{source.stem}.cosmos-advantage.hdf5"
+        Path(output_dir) / tag / identity.suite / f"{source.stem}.cosmos-advantage.hdf5"
     )
 
 
@@ -269,7 +266,6 @@ def validate_cosmos_rollout_cache(
             raise ValueError(f"Unsupported rollout cache schema: {schema}")
         expected_attrs = {
             "source_episode": episode.path.name,
-            "dataset_fingerprint": dataset_fingerprint,
             "suite": episode.suite,
             "task_id": episode.task_id,
             "episode_id": episode.episode_id,
@@ -277,6 +273,8 @@ def validate_cosmos_rollout_cache(
             "task_description": episode.task_description,
             "num_frames": episode.num_frames,
         }
+        if schema != STARVLA_COSMOS_POLICY_CACHE_SCHEMA_VERSION:
+            expected_attrs["dataset_fingerprint"] = dataset_fingerprint
         for name, expected in expected_attrs.items():
             actual = cache.attrs.get(name)
             if actual != expected:
@@ -287,11 +285,14 @@ def validate_cosmos_rollout_cache(
         expected_shapes = {
             "future_visual_latent": (episode.num_frames, 16, 2, 28, 28),
             "value": (episode.num_frames,),
-            "raw_value": (episode.num_frames,),
             "sample_seed": (episode.num_frames,),
-            "frame_index": (episode.num_frames,),
             "completed": (episode.num_frames,),
         }
+        if schema == STARVLA_COSMOS_POLICY_CACHE_SCHEMA_VERSION:
+            expected_shapes["predicted_action"] = (episode.num_frames, 16, 7)
+        else:
+            expected_shapes["raw_value"] = (episode.num_frames,)
+            expected_shapes["frame_index"] = (episode.num_frames,)
         for name, expected_shape in expected_shapes.items():
             actual = cache[name].shape if name in cache else None
             if actual != expected_shape:
@@ -299,23 +300,30 @@ def validate_cosmos_rollout_cache(
                     f"Rollout cache {name} has shape {actual}; "
                     f"expected {expected_shape}: {cache_path}"
                 )
-        if not np.array_equal(
-            np.asarray(cache["frame_index"], dtype=np.int64),
-            np.arange(episode.num_frames, dtype=np.int64),
-        ):
-            raise ValueError(f"Rollout cache frame identity is invalid: {cache_path}")
+        if "frame_index" in cache:
+            if not np.array_equal(
+                np.asarray(cache["frame_index"], dtype=np.int64),
+                np.arange(episode.num_frames, dtype=np.int64),
+            ):
+                raise ValueError(
+                    f"Rollout cache frame identity is invalid: {cache_path}"
+                )
         completed = np.asarray(cache["completed"], dtype=np.bool_)
         if require_complete and not completed.all():
             raise ValueError(f"Rollout cache is incomplete: {cache_path}")
         values = np.asarray(cache["value"][completed], dtype=np.float32)
-        raw_values = np.asarray(cache["raw_value"][completed], dtype=np.float32)
+        raw_values = (
+            np.asarray(cache["raw_value"][completed], dtype=np.float32)
+            if "raw_value" in cache
+            else None
+        )
         latents = np.asarray(
             cache["future_visual_latent"][completed],
             dtype=np.float32,
         )
         if not (
             np.isfinite(values).all()
-            and np.isfinite(raw_values).all()
+            and (raw_values is None or np.isfinite(raw_values).all())
             and np.isfinite(latents).all()
         ):
             raise ValueError(f"Rollout cache contains non-finite data: {cache_path}")
