@@ -1,0 +1,15 @@
+defaults:
+  - pi05_libero10_recap_matched_base
+  - _self_
+
+experiment:
+  arm: cosmos_rollout
+
+data:
+  world_pilot:
+    dataset_dir: /home/data/world_model_data/models/nvidia--LIBERO-Cosmos-Policy/all_episodes
+    selection_manifest: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero10_recap_matched_v1/cohort_manifest.json
+    selection_manifest_key: cosmos
+    expected_frame_count: 87165
+    paired_cache_dir: /home/data/wanshan/workspace/vla/starVLA_pi05/dataset/libero_10_cosmos_future_latent_value_cache
+    advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero10_recap_matched_v1/cosmos_advantages
