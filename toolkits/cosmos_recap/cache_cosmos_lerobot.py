@@ -47,6 +47,9 @@ from rlinf.data.cosmos_recap import (  # noqa: E402
     stable_sample_seed,
     validate_cosmos_cache,
 )
+from rlinf.data.cosmos_recap.cosmos_subprocess import (  # noqa: E402
+    CosmosValueSubprocessClient,
+)
 from rlinf.data.cosmos_recap.isolation import (  # noqa: E402
     manifest_status,
     quarantine_file,
@@ -111,6 +114,22 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=195)
     parser.add_argument("--num-denoising-steps", type=int, default=5)
     parser.add_argument("--gpu-rank", type=int, default=0)
+    parser.add_argument(
+        "--direct-subprocess",
+        action="store_true",
+        help=(
+            "Run the isolated Cosmos subprocess directly instead of placing "
+            "an owning worker through Ray. CUDA_VISIBLE_DEVICES must be set."
+        ),
+    )
+    parser.add_argument(
+        "--reverse-openpi-horizontal-flip",
+        action="store_true",
+        help=(
+            "Reverse OpenPI's horizontal image flip before Cosmos inference, "
+            "matching the online RECAP observation contract."
+        ),
+    )
     parser.add_argument(
         "--compression",
         choices=("none", "lzf", "gzip"),
@@ -259,7 +278,22 @@ def _generation_attrs(
         "cosmos_tokenizer_checkpoint": str(paths.tokenizer_checkpoint),
         "value_normalization": "clip((raw_value + 1) / 2, 0, 1)",
         "action_usage": "Cosmos-internal action discarded",
+        "reverse_openpi_horizontal_flip": args.reverse_openpi_horizontal_flip,
     }
+
+
+def _prepare_cosmos_image_batch(
+    images: np.ndarray,
+    *,
+    reverse_openpi_horizontal_flip: bool,
+) -> np.ndarray:
+    """Prepare a BHWC image batch for the Cosmos observation contract."""
+
+    if images.ndim != 4:
+        raise ValueError(f"Expected a BHWC image batch, got shape {images.shape}")
+    if reverse_openpi_horizontal_flip:
+        images = images[:, :, ::-1, :]
+    return np.ascontiguousarray(images)
 
 
 def _initialize_partial_cache(
@@ -511,6 +545,18 @@ def _generate_episode(
             wrist_images = np.stack(
                 [reader.read(episode, int(index), "wrist") for index in indices]
             )
+            primary_images = _prepare_cosmos_image_batch(
+                primary_images,
+                reverse_openpi_horizontal_flip=(
+                    args.reverse_openpi_horizontal_flip
+                ),
+            )
+            wrist_images = _prepare_cosmos_image_batch(
+                wrist_images,
+                reverse_openpi_horizontal_flip=(
+                    args.reverse_openpi_horizontal_flip
+                ),
+            )
             proprios = np.stack(
                 [
                     cosmos_proprio_from_openpi_state(states[int(index)])
@@ -532,7 +578,9 @@ def _generate_episode(
                 task_descriptions=[episode.task_description] * len(indices),
                 seeds=seeds,
                 include_future_visual_latent=True,
-            ).wait()[0]
+            )
+            if not args.direct_subprocess:
+                response = response.wait()[0]
             commit_cosmos_cache_batch(
                 cache,
                 frame_indices=indices,
@@ -659,22 +707,33 @@ def main() -> None:
         _reset_cluster_singleton()
         reader = PackedLeRobotV3FrameReader(dataset)
         try:
-            cluster = Cluster(cluster_cfg=OmegaConf.create(_cluster_cfg()))
-            placement = PackedPlacementStrategy(
-                args.gpu_rank,
-                args.gpu_rank,
-                node_group="cosmos_value",
-            )
-            worker_group = CosmosValueWorker.create_group(
-                OmegaConf.create(_worker_cfg(args))
-            ).launch(
-                cluster=cluster,
-                placement_strategy=placement,
-                name=f"CosmosCacheWorkerShard{args.shard_index}",
-                isolate_gpu=True,
-                catch_system_failure=False,
-            )
-            health = worker_group.initialize().wait()[0]
+            if args.direct_subprocess:
+                visible_devices = os.environ.get("CUDA_VISIBLE_DEVICES")
+                if not visible_devices:
+                    raise RuntimeError(
+                        "--direct-subprocess requires CUDA_VISIBLE_DEVICES"
+                    )
+                worker_group = CosmosValueSubprocessClient(
+                    _worker_cfg(args)["cosmos_value"]
+                )
+                health = worker_group.initialize()
+            else:
+                cluster = Cluster(cluster_cfg=OmegaConf.create(_cluster_cfg()))
+                placement = PackedPlacementStrategy(
+                    args.gpu_rank,
+                    args.gpu_rank,
+                    node_group="cosmos_value",
+                )
+                worker_group = CosmosValueWorker.create_group(
+                    OmegaConf.create(_worker_cfg(args))
+                ).launch(
+                    cluster=cluster,
+                    placement_strategy=placement,
+                    name=f"CosmosCacheWorkerShard{args.shard_index}",
+                    isolate_gpu=True,
+                    catch_system_failure=False,
+                )
+                health = worker_group.initialize().wait()[0]
             for work in works:
                 try:
                     results.append(
@@ -717,11 +776,15 @@ def main() -> None:
         finally:
             reader.close()
             if worker_group is not None:
-                try:
-                    shutdown = worker_group.shutdown().wait()[0]
-                finally:
-                    worker_group._close()
-            _reset_cluster_singleton()
+                if args.direct_subprocess:
+                    shutdown = worker_group.close(graceful=True)
+                else:
+                    try:
+                        shutdown = worker_group.shutdown().wait()[0]
+                    finally:
+                        worker_group._close()
+            if not args.direct_subprocess:
+                _reset_cluster_singleton()
 
     manifest_path = args.manifest
     if manifest_path is None:
