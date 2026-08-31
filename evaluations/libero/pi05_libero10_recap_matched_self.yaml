@@ -1,0 +1,30 @@
+defaults:
+  - pi05_libero10_teacher_e3_plus
+  - _self_
+
+experiment:
+  arm: recap_self_rollout_step4000
+  output_root: ${oc.env:RLINF_RECAP_MATCHED_EVAL_ROOT,${oc.env:REPO_PATH}/results/pi05_libero10_recap_matched_v1_eval}/self_rollout
+
+runner:
+  ckpt_path: ${oc.env:REPO_PATH}/results/pi05_libero10_recap_matched_v1/self_rollout/seed_42/pi05_libero10_recap_matched_self_rollout_seed_42/checkpoints/global_step_2043/actor/model_state_dict/full_weights.pt
+  result_path: ${experiment.output_root}/eval_result.json
+  logger:
+    log_path: ${experiment.output_root}/logs
+    experiment_name: pi05_libero10_recap_matched_self_step4000
+
+env:
+  eval:
+    data_collection:
+      enabled: false
+
+rollout:
+  model:
+    openpi:
+      world_pilot:
+        use_recap_cfg: true
+        recap_unconditional_prob: 0.1
+        recap_guidance_scale: 1.5
+        recap_positive_suffix: "\nAdvantage: positive"
+  online_world_pilot:
+    cache_dir: ${experiment.output_root}/cosmos_runtime_cache
