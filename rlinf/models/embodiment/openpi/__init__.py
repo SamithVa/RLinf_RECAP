@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import dataclasses
 import glob
+import json
 import os
 import pathlib
 from collections.abc import Mapping
@@ -223,6 +224,7 @@ def get_model(cfg: DictConfig, torch_dtype=None):
         "world_pilot_dynamics_encoder",
         "world_pilot_latent_cross_attention",
         "world_pilot_action_encoder",
+        "world_pilot_e3_plus_value_encoder",
     ):
         module = getattr(model, name, None)
         if module is not None:
@@ -251,8 +253,15 @@ def get_model(cfg: DictConfig, torch_dtype=None):
         if norm_stats is None:
             norm_dir = pathlib.Path(norm_stats_path).expanduser()
             if norm_dir.is_file():
-                norm_dir = norm_dir.parent
-            norm_stats = _checkpoints.load_norm_stats(norm_dir.parent, norm_dir.name)
+                from openpi.shared import normalize as _normalize
+
+                payload = json.loads(norm_dir.read_text(encoding="utf-8"))
+                payload = {"norm_stats": payload.get("norm_stats", payload)}
+                norm_stats = _normalize.deserialize_json(json.dumps(payload))
+            else:
+                norm_stats = _checkpoints.load_norm_stats(
+                    norm_dir.parent, norm_dir.name
+                )
     else:
         if data_config.asset_id is None:
             raise ValueError("OpenPI asset_id is required to load normalization stats")

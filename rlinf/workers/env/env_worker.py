@@ -412,6 +412,7 @@ class EnvWorker(Worker):
                     finalize_interval=getattr(
                         env_cfg.data_collection, "finalize_interval", 100
                     ),
+                    resume=getattr(env_cfg.data_collection, "resume", False),
                 )
             env_list.append(env)
         return env_list
@@ -743,6 +744,21 @@ class EnvWorker(Worker):
                         flush_video()
                 if not self.cfg.env.eval.auto_reset:
                     self.eval_env_list[i].update_reset_state_ids()
+
+    def finalize_eval_data_collection(self) -> dict[str, Any]:
+        """Flush evaluation trajectory writers after the final rollout."""
+
+        enabled = bool(
+            self.enable_eval
+            and self.cfg.env.eval.get("data_collection", None)
+            and self.cfg.env.eval.data_collection.get("enabled", False)
+        )
+        if enabled:
+            for env in self.eval_env_list:
+                close = get_env_attr(env, "close")
+                if callable(close):
+                    close()
+        return {"enabled": enabled, "rank": self._rank}
 
     @Worker.timer("get_reward_model_output")
     def get_reward_model_output(

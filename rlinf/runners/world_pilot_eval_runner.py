@@ -74,7 +74,33 @@ def aggregate_world_pilot_metrics(
             if len(intervention_modes) == 1
             else intervention_modes
         ),
-        "value": "disabled: not decoded, transported, or consumed",
+        "value_mean": (
+            sum(
+                float(item["value_mean"]) * int(item.get("query_samples", 0))
+                for item in worker_metrics
+                if item.get("value_mean") is not None
+            )
+            / samples
+            if samples
+            and any(item.get("value_mean") is not None for item in worker_metrics)
+            else None
+        ),
+        "value_min": min(
+            (
+                float(item["value_min"])
+                for item in worker_metrics
+                if item.get("value_min") is not None
+            ),
+            default=None,
+        ),
+        "value_max": max(
+            (
+                float(item["value_max"])
+                for item in worker_metrics
+                if item.get("value_max") is not None
+            ),
+            default=None,
+        ),
         "workers": worker_metrics,
     }
 
@@ -105,12 +131,15 @@ def validate_balanced_eval_metrics(cfg: Any, metrics: dict[str, Any]) -> None:
 
 
 class WorldPilotEvalRunner(EmbodiedEvalRunner):
-    """Run evaluation and persist the no-value World Pilot contract."""
+    """Run evaluation and persist World Pilot conditioning evidence."""
 
     def run(self) -> dict[str, Any]:
         started_at = time.time()
         started = time.perf_counter()
         eval_metrics = self.evaluate()
+        finalize_collection = getattr(self.env, "finalize_eval_data_collection", None)
+        if finalize_collection is not None:
+            finalize_collection().wait()
         validate_balanced_eval_metrics(self.cfg, eval_metrics)
         prefixed_metrics = {f"eval/{key}": value for key, value in eval_metrics.items()}
         self.logger.info(prefixed_metrics)

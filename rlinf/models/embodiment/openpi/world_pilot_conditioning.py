@@ -36,6 +36,7 @@ class WorldPilotConfig:
     enabled: bool = False
     use_latent_steering: bool = False
     use_action_steering: bool = False
+    use_value_steering: bool = False
     use_recap_cfg: bool = False
     recap_unconditional_prob: float = 0.1
     recap_guidance_scale: float = 1.5
@@ -65,9 +66,16 @@ class WorldPilotConfig:
     pi05_action_representation: str = "openpi_normalized_gripper_0_1"
     gripper_alignment: str = "nearest"
     paired_cache_schema: str = "rlinf.cosmos-world-pilot-libero.v1"
+    value_input_dim: int = 3
+    value_hidden_dim: int = 256
+    value_epsilon: float = 1e-4
 
     def __post_init__(self) -> None:
-        if (self.use_latent_steering or self.use_action_steering) and not self.enabled:
+        if (
+            self.use_latent_steering
+            or self.use_action_steering
+            or self.use_value_steering
+        ) and not self.enabled:
             raise ValueError("World Pilot steering requires world_pilot.enabled=true")
         if self.use_recap_cfg and not self.enabled:
             raise ValueError("World Pilot RECAP requires world_pilot.enabled=true")
@@ -81,6 +89,14 @@ class WorldPilotConfig:
             raise ValueError(
                 "condition_dropout_mode must be one of none/joint/latent/action"
             )
+        if self.use_value_steering and not self.use_latent_steering:
+            raise ValueError("World Pilot value steering requires latent steering")
+        if self.value_input_dim != 3:
+            raise ValueError("World Pilot value_input_dim must be 3")
+        if self.value_hidden_dim < 1:
+            raise ValueError("World Pilot value_hidden_dim must be positive")
+        if not 0.0 < self.value_epsilon < 0.5:
+            raise ValueError("World Pilot value_epsilon must be in (0, 0.5)")
         if self.latent_channels < 1 or self.latent_frames < 1:
             raise ValueError("World Pilot latent dimensions must be positive")
         if self.latent_token_count != self.latent_frames * self.latent_tokens_per_view:
@@ -407,11 +423,46 @@ class WorldPilotActionPriorEncoder(nn.Module):
         return self.output(pooled)
 
 
+class WorldPilotValueEncoder(nn.Module):
+    """Encode one normalized Cosmos value as an E3+ conditioning token."""
+
+    def __init__(self, config: WorldPilotConfig) -> None:
+        super().__init__()
+        self.value_epsilon = float(config.value_epsilon)
+        self.type_embedding = nn.Parameter(torch.zeros(1, config.prefix_hidden_dim))
+        self.input_norm = nn.LayerNorm(config.value_input_dim)
+        self.mlp = nn.Sequential(
+            nn.Linear(config.value_input_dim, config.value_hidden_dim),
+            nn.GELU(),
+            nn.Linear(config.value_hidden_dim, config.prefix_hidden_dim),
+        )
+        self.output_norm = nn.LayerNorm(config.prefix_hidden_dim)
+        nn.init.normal_(self.type_embedding, std=0.02)
+
+    def forward(self, value: torch.Tensor) -> torch.Tensor:
+        """Return one token per sample from a normalized value in ``[0, 1]``."""
+
+        value = value.detach().reshape(-1).to(dtype=torch.float32)
+        if not torch.isfinite(value).all():
+            raise ValueError("World Pilot value contains non-finite entries")
+        if torch.any((value < 0.0) | (value > 1.0)):
+            raise ValueError("World Pilot normalized value must lie in [0, 1]")
+        value = value.clamp(self.value_epsilon, 1.0 - self.value_epsilon)
+        features = torch.stack(
+            [value, 1.0 - value, torch.log(value) - torch.log1p(-value)], dim=-1
+        )
+        weight = self.mlp[0].weight
+        features = features.to(device=weight.device, dtype=weight.dtype)
+        token = self.output_norm(self.mlp(self.input_norm(features)))
+        return token[:, None, :] + self.type_embedding[None, :, :]
+
+
 __all__ = [
     "WorldPilotActionPriorEncoder",
     "WorldPilotConfig",
     "WorldPilotDynamicsEncoder",
     "WorldPilotLatentCrossAttention",
+    "WorldPilotValueEncoder",
     "align_world_pilot_actions",
     "normalize_world_pilot_action_prior",
 ]

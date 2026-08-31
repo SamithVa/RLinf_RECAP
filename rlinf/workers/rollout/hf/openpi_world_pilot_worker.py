@@ -27,6 +27,7 @@ from omegaconf import DictConfig, open_dict
 from rlinf.config import SupportedModel
 from rlinf.data.cosmos_recap.cosmos_subprocess import CosmosValueSubprocessClient
 from rlinf.data.cosmos_recap.online import (
+    attach_online_world_pilot_e3_plus_prediction,
     attach_online_world_pilot_prediction,
     prepare_online_cosmos_batch,
     select_action_execution_prefix,
@@ -68,7 +69,14 @@ class OpenPiWorldPilotRolloutWorker(MultiStepRolloutWorker):
         arm_cfg = cfg.rollout.model.openpi.world_pilot
         self.latent_enabled = bool(arm_cfg.use_latent_steering)
         self.action_enabled = bool(arm_cfg.use_action_steering)
-        self.steering_enabled = self.latent_enabled or self.action_enabled
+        self.value_enabled = bool(arm_cfg.get("use_value_steering", False))
+        self.steering_enabled = (
+            self.latent_enabled or self.action_enabled or self.value_enabled
+        )
+        if self.value_enabled and self.action_enabled:
+            raise ValueError(
+                "E3+ online evaluation does not combine value and action prior"
+            )
         self.online_cfg = cfg.rollout.get("online_world_pilot")
         self.online_enabled = bool(
             self.online_cfg is not None and self.online_cfg.get("enabled", False)
@@ -94,6 +102,9 @@ class OpenPiWorldPilotRolloutWorker(MultiStepRolloutWorker):
         self._query_batches = 0
         self._query_samples = 0
         self._latency_seconds = 0.0
+        self._value_sum = 0.0
+        self._value_min: float | None = None
+        self._value_max: float | None = None
         self._health: dict[str, Any] | None = None
         self._shutdown: dict[str, Any] | None = None
 
@@ -120,6 +131,12 @@ class OpenPiWorldPilotRolloutWorker(MultiStepRolloutWorker):
             if candidate.is_dir():
                 candidate = candidate / "model_state_dict" / "full_weights.pt"
             checkpoint_path = str(candidate)
+        model_path = Path(str(self.cfg.rollout.model.model_path)).expanduser()
+        loaded_by_factory = bool(
+            checkpoint_path is not None
+            and Path(checkpoint_path).resolve()
+            == (model_path / "full_weights.pt").resolve()
+        )
         with open_dict(self.cfg.runner):
             self.cfg.runner.ckpt_path = None
         try:
@@ -127,7 +144,7 @@ class OpenPiWorldPilotRolloutWorker(MultiStepRolloutWorker):
         finally:
             with open_dict(self.cfg.runner):
                 self.cfg.runner.ckpt_path = checkpoint_path
-        if checkpoint_path is None:
+        if checkpoint_path is None or loaded_by_factory:
             return
         state_dict = torch.load(
             checkpoint_path,
@@ -161,17 +178,45 @@ class OpenPiWorldPilotRolloutWorker(MultiStepRolloutWorker):
             ),
         )
         started = time.perf_counter()
-        prediction = self._wam_client.predict_world_pilot_batch(
-            primary_images=request.primary_images,
-            wrist_images=request.wrist_images,
-            proprios=request.proprios,
-            task_descriptions=request.task_descriptions,
-            seeds=request.seeds,
-        )
+        prediction_kwargs = {
+            "primary_images": request.primary_images,
+            "wrist_images": request.wrist_images,
+            "proprios": request.proprios,
+            "task_descriptions": request.task_descriptions,
+            "seeds": request.seeds,
+        }
+        if self.value_enabled:
+            prediction = self._wam_client.predict_batch(
+                **prediction_kwargs,
+                include_future_visual_latent=True,
+            )
+        else:
+            prediction = self._wam_client.predict_world_pilot_batch(
+                **prediction_kwargs,
+            )
         self._query_index += 1
         self._query_batches += 1
         self._query_samples += int(request.seeds.size)
         self._latency_seconds += time.perf_counter() - started
+        if self.value_enabled:
+            values = np.asarray(prediction["values"], dtype=np.float32)
+            self._value_sum += float(values.sum())
+            current_min, current_max = float(values.min()), float(values.max())
+            self._value_min = (
+                current_min
+                if self._value_min is None
+                else min(self._value_min, current_min)
+            )
+            self._value_max = (
+                current_max
+                if self._value_max is None
+                else max(self._value_max, current_max)
+            )
+            return attach_online_world_pilot_e3_plus_prediction(
+                env_obs,
+                prediction,
+                expected_seeds=request.seeds,
+            )
         return attach_online_world_pilot_prediction(
             env_obs,
             prediction,
@@ -227,6 +272,13 @@ class OpenPiWorldPilotRolloutWorker(MultiStepRolloutWorker):
                 else None
             ),
             "intervention_mode": self.intervention_mode,
+            "value_mean": (
+                self._value_sum / self._query_samples
+                if self.value_enabled and self._query_samples
+                else None
+            ),
+            "value_min": self._value_min,
+            "value_max": self._value_max,
             "runtime": self._health,
             "shutdown": self._shutdown,
         }

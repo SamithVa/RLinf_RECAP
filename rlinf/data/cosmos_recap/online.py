@@ -284,6 +284,24 @@ def attach_online_world_pilot_prediction(
     return augmented
 
 
+def attach_online_world_pilot_e3_plus_prediction(
+    env_obs: dict[str, Any],
+    prediction: dict[str, Any],
+    *,
+    expected_seeds: np.ndarray,
+) -> dict[str, Any]:
+    """Attach the paired future latent and normalized value used by E3+."""
+
+    augmented = attach_online_cosmos_prediction(
+        env_obs,
+        prediction,
+        expected_seeds=expected_seeds,
+    )
+    augmented["world_pilot_future_latent"] = augmented.pop("cosmos_future_latent")
+    augmented["world_pilot_value"] = augmented.pop("cosmos_value")
+    return augmented
+
+
 def select_action_execution_prefix(
     actions: torch.Tensor | np.ndarray,
     *,
@@ -310,6 +328,7 @@ __all__ = [
     "OnlineCosmosBatch",
     "attach_online_cosmos_prediction",
     "attach_online_world_pilot_prediction",
+    "attach_online_world_pilot_e3_plus_prediction",
     "prepare_online_cosmos_batch",
     "select_action_execution_prefix",
     "validate_online_cosmos_value_override",

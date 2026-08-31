@@ -46,6 +46,7 @@ from rlinf.models.embodiment.openpi.world_pilot_conditioning import (
     WorldPilotConfig,
     WorldPilotDynamicsEncoder,
     WorldPilotLatentCrossAttention,
+    WorldPilotValueEncoder,
     align_world_pilot_actions,
     normalize_world_pilot_action_prior,
 )
@@ -65,6 +66,7 @@ def requires_world_pilot_sampling(config: WorldPilotConfig) -> bool:
     return bool(
         config.use_latent_steering
         or config.use_action_steering
+        or config.use_value_steering
         or config.use_recap_cfg
     )
 
@@ -108,6 +110,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         self.world_pilot_dynamics_encoder = WorldPilotDynamicsEncoder(pilot)
         self.world_pilot_latent_cross_attention = WorldPilotLatentCrossAttention(pilot)
         self.world_pilot_action_encoder = WorldPilotActionPriorEncoder(pilot)
+        self.world_pilot_e3_plus_value_encoder = WorldPilotValueEncoder(pilot)
         self.world_pilot_null_action_prior = torch.nn.Parameter(
             torch.zeros(1, 1, pilot.action_prior_dim)
         )
@@ -237,6 +240,10 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
     def _world_pilot_use_action(self) -> bool:
         return bool(self.config.world_pilot.use_action_steering)
 
+    @property
+    def _world_pilot_use_value(self) -> bool:
+        return bool(self.config.world_pilot.use_value_steering)
+
     def _condition_keep_masks(
         self,
         batch_size: int,
@@ -348,6 +355,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         lang_masks,
         *,
         world_pilot_future_latent: torch.Tensor | None = None,
+        world_pilot_value: torch.Tensor | None = None,
         world_pilot_latent_keep: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Embed native prefix and apply one latent residual before block 0."""
@@ -358,6 +366,8 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         if not self._world_pilot_use_latent:
             if world_pilot_future_latent is not None:
                 raise ValueError("Latent fields are disabled for this World Pilot arm")
+            if world_pilot_value is not None:
+                raise ValueError("Value fields are disabled for this World Pilot arm")
             return prefix_embs, prefix_pad_masks, prefix_att_masks
         latent = self._prepare_future_latent(
             world_pilot_future_latent,
@@ -365,6 +375,15 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         )
         assert latent is not None
         latent_tokens = self.world_pilot_dynamics_encoder(latent)
+        if self._world_pilot_use_value:
+            if world_pilot_value is None:
+                raise ValueError("Value-steering arm requires world_pilot_value")
+            value_token = self.world_pilot_e3_plus_value_encoder(world_pilot_value)
+            if world_pilot_latent_keep is not None:
+                value_token = value_token * world_pilot_latent_keep[:, None, None]
+            latent_tokens = torch.cat([latent_tokens, value_token], dim=1)
+        elif world_pilot_value is not None:
+            raise ValueError("Value field was supplied to a no-value arm")
         latent_tokens = latent_tokens.to(
             device=prefix_embs.device, dtype=prefix_embs.dtype
         )
@@ -464,6 +483,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         *,
         future_latent: torch.Tensor | None,
         action_prior: torch.Tensor | None,
+        value: torch.Tensor | None = None,
         prompt_tokens: torch.Tensor | None = None,
         prompt_masks: torch.Tensor | None = None,
     ) -> torch.Tensor:
@@ -489,6 +509,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             lang_tokens.to(device),
             lang_masks.to(device),
             world_pilot_future_latent=future_latent,
+            world_pilot_value=value,
             world_pilot_latent_keep=latent_keep,
         )
         suffix_embs, suffix_pad_masks, suffix_att_masks, adarms_cond = (
@@ -563,10 +584,13 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         actions = torch.as_tensor(actions, device=device, dtype=torch.float32)
         future_latent = data.get("world_pilot_future_latent")
         action_prior = data.get("world_pilot_action_prior")
+        value = data.get("world_pilot_value")
         if self._world_pilot_use_latent and future_latent is None:
             raise ValueError("SFT batch is missing world_pilot_future_latent")
         if self._world_pilot_use_action and action_prior is None:
             raise ValueError("SFT batch is missing world_pilot_action_prior")
+        if self._world_pilot_use_value and value is None:
+            raise ValueError("SFT batch is missing world_pilot_value")
         if not self._world_pilot_use_latent and future_latent is not None:
             raise ValueError(
                 "Latent field is present in an action-only World Pilot arm"
@@ -577,6 +601,8 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             future_latent = torch.as_tensor(future_latent, device=device)
         if action_prior is not None:
             action_prior = torch.as_tensor(action_prior, device=device)
+        if value is not None:
+            value = torch.as_tensor(value, device=device)
         prompt_tokens = prompt_masks = None
         metrics = {}
         if self.config.world_pilot.use_recap_cfg:
@@ -606,6 +632,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             actions,
             future_latent=future_latent,
             action_prior=action_prior,
+            value=value,
             prompt_tokens=prompt_tokens,
             prompt_masks=prompt_masks,
         )
@@ -623,6 +650,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         lang_masks,
         *,
         world_pilot_future_latent: torch.Tensor | None = None,
+        world_pilot_value: torch.Tensor | None = None,
     ):
         prefix_embs, prefix_pad_masks, prefix_att_masks = self.embed_prefix(
             images,
@@ -630,6 +658,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             lang_tokens,
             lang_masks,
             world_pilot_future_latent=world_pilot_future_latent,
+            world_pilot_value=world_pilot_value,
         )
         masks = make_att_2d_masks(prefix_pad_masks, prefix_att_masks)
         positions = torch.cumsum(prefix_pad_masks, dim=1) - 1
@@ -704,6 +733,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         *,
         world_pilot_future_latent: torch.Tensor | None = None,
         world_pilot_action_prior: torch.Tensor | None = None,
+        world_pilot_value: torch.Tensor | None = None,
         recap_prompts: Sequence[str] | None = None,
     ) -> dict[str, torch.Tensor]:
         """Sample actions with optional paired World Pilot conditions."""
@@ -719,11 +749,15 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             raise ValueError("Latent-steering rollout requires future latent")
         if self._world_pilot_use_action and world_pilot_action_prior is None:
             raise ValueError("Action-steering rollout requires action prior")
+        if self._world_pilot_use_value and world_pilot_value is None:
+            raise ValueError("Value-steering rollout requires value")
         device = observation.state.device
         if world_pilot_future_latent is not None:
             world_pilot_future_latent = world_pilot_future_latent.to(device=device)
         if world_pilot_action_prior is not None:
             world_pilot_action_prior = world_pilot_action_prior.to(device=device)
+        if world_pilot_value is not None:
+            world_pilot_value = world_pilot_value.to(device=device)
         images, img_masks, lang_tokens, lang_masks, state = (
             self._preprocess_observation(observation, train=False)
         )
@@ -735,6 +769,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             lang_tokens.to(device),
             lang_masks.to(device),
             world_pilot_future_latent=world_pilot_future_latent,
+            world_pilot_value=world_pilot_value,
         )
         positive_prefix = None
         if self.config.world_pilot.use_recap_cfg:
@@ -749,6 +784,7 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
                 positive_tokens,
                 positive_masks,
                 world_pilot_future_latent=world_pilot_future_latent,
+                world_pilot_value=world_pilot_value,
             )
         self._active_world_pilot_action_prior = world_pilot_action_prior
         try:
@@ -829,22 +865,27 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
         device = observation.state.device
         latent = env_obs.get("world_pilot_future_latent")
         action_prior = env_obs.get("world_pilot_action_prior")
+        value = env_obs.get("world_pilot_value")
         if self._world_pilot_use_latent and latent is None:
             raise ValueError("Rollout observation is missing world_pilot_future_latent")
         if self._world_pilot_use_action and action_prior is None:
             raise ValueError("Rollout observation is missing world_pilot_action_prior")
+        if self._world_pilot_use_value and value is None:
+            raise ValueError("Rollout observation is missing world_pilot_value")
         latent = torch.as_tensor(latent, device=device) if latent is not None else None
         action_prior = (
             torch.as_tensor(action_prior, device=device)
             if action_prior is not None
             else None
         )
+        value = torch.as_tensor(value, device=device) if value is not None else None
         outputs = self.sample_actions(
             observation,
             mode=mode,
             compute_values=compute_values,
             world_pilot_future_latent=latent,
             world_pilot_action_prior=action_prior,
+            world_pilot_value=value,
             recap_prompts=(
                 list(env_obs["task_descriptions"])
                 if self.config.world_pilot.use_recap_cfg
@@ -866,6 +907,8 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
             forward_inputs["world_pilot_future_latent"] = latent
         if action_prior is not None:
             forward_inputs["world_pilot_action_prior"] = action_prior
+        if value is not None:
+            forward_inputs["world_pilot_value"] = value
         forward_inputs.update(
             {key: value for key, value in to_process_obs.items() if key != "prompt"}
         )
