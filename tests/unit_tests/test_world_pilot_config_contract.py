@@ -165,6 +165,24 @@ def test_libero10_recap_only_disables_wam_steering() -> None:
     assert cfg.runner.max_steps == 3_228
 
 
+def test_libero10_expert_sft_uses_single_8000_step_config() -> None:
+    cfg = _compose("pi05_libero10_expert_sft_from_teacher12k")
+    pilot = cfg.actor.model.openpi.world_pilot
+
+    assert cfg.experiment.arm == "expert_sft_from_teacher12k"
+    assert cfg.cluster.component_placement.actor == "0-3"
+    assert cfg.runner.max_epochs == -1
+    assert cfg.runner.max_steps == 8_000
+    assert cfg.runner.save_interval == 1_000
+    assert cfg.actor.micro_batch_size == 16
+    assert cfg.actor.global_batch_size == 64
+    assert cfg.actor.optim.total_training_steps == 8_000
+    assert pilot.use_latent_steering is True
+    assert pilot.use_action_steering is False
+    assert pilot.use_value_steering is True
+    assert pilot.use_recap_cfg is False
+
+
 def test_libero10_recap_eval_uses_full_balanced_protocol() -> None:
     expected = {
         "e0": ("baseline", False, False, False),

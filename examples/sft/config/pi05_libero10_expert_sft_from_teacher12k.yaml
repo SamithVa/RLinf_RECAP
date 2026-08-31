@@ -1,0 +1,67 @@
+defaults:
+  - pi05_libero10_world_pilot_base
+  - _self_
+
+# Four-GPU, step-controlled expert SFT with frozen Cosmos future-latent and
+# value conditioning.
+
+cluster:
+  component_placement:
+    actor: ${oc.env:RLINF_EXPERT_SFT_ACCELERATORS,0-3}
+
+runner:
+  logger:
+    log_path: ${experiment.output_root}/seed_${experiment.train_seed}
+    experiment_name: pi05_libero10_expert_sft_from_teacher12k_seed_${experiment.train_seed}
+  max_epochs: -1
+  max_steps: 8000
+  save_interval: 1000
+
+experiment:
+  arm: expert_sft_from_teacher12k
+  output_root: ${oc.env:RLINF_EXPERT_SFT_OUTPUT_ROOT,${oc.env:REPO_PATH}/results/pi05_libero10_expert_sft_from_teacher12k_v2}
+
+data:
+  train_data_paths: ${oc.env:RLINF_LIBERO10_EXPERT_DATASET,${oc.env:REPO_PATH}/datasets/nvidia--LIBERO_LeRobot_v3/libero_10}
+  num_workers: 2
+  world_pilot:
+    enabled: true
+    include_wam: true
+    source: lerobot
+    selection: all_tasks
+    dataset_dir: ${data.train_data_paths}
+    task_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    outcomes: null
+    expected_episode_count: 379
+    expected_frame_count: 101469
+    paired_cache_dir: ${oc.env:RLINF_LIBERO10_EXPERT_CACHE,${oc.env:REPO_PATH}/datasets/derived/cosmos_recap/pi05_libero10_expert_future_latent_value_chunk16_v1}
+    advantage_dir: null
+    max_open_files: 4
+
+actor:
+  group_name: Pi05Libero10ExpertSftActor
+  micro_batch_size: 16
+  global_batch_size: 64
+  model:
+    model_path: ${oc.env:PI05_EXPERT_SFT_START_CHECKPOINT,/home/data/wanshan/workspace/vla/starVLA_pi05/checkpoints/pi05_few_shot_teacher_12k}
+    num_action_chunks: 16
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero10_expert_sft/norm_stats.json
+    openpi:
+      action_chunk: 16
+      action_horizon: 16
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        use_action_steering: false
+        use_value_steering: true
+        use_recap_cfg: false
+        condition_dropout_prob: 0.0
+  optim:
+    lr: 1.0e-5
+    action_head_lr: 2.5e-5
+    world_pilot_lr: 1.0e-5
+    lr_warmup_steps: 300
+    total_training_steps: ${runner.max_steps}
+  fsdp_config:
+    enable_gradient_accumulation: false
