@@ -99,6 +99,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--task-id", type=int, action="append")
     parser.add_argument("--episode-id", type=int, action="append")
     parser.add_argument("--source-name", action="append")
+    parser.add_argument(
+        "--selection-manifest",
+        type=Path,
+        help="Matched-cohort JSON manifest whose Cosmos records select source files.",
+    )
     parser.add_argument("--max-episodes", type=int, default=0)
     parser.add_argument("--lookahead", type=int, default=10)
     parser.add_argument("--gamma", type=float, default=1.0)
@@ -192,12 +197,21 @@ def _json_safe(value: Any) -> Any:
 def _discover(args: argparse.Namespace) -> tuple[list[CachedEpisode], str]:
     h5py = _import_h5py()
     fingerprint = cosmos_rollout_fingerprint(args.source_dir)
+    source_names = set(args.source_name) if args.source_name else None
+    if args.selection_manifest is not None:
+        manifest = json.loads(args.selection_manifest.read_text(encoding="utf-8"))
+        manifest_names = {Path(record["path"]).name for record in manifest["cosmos"]}
+        source_names = (
+            manifest_names
+            if source_names is None
+            else source_names.intersection(manifest_names)
+        )
     episodes = read_cosmos_rollout_episodes(
         args.source_dir,
         suites=None if args.suite == "all" else {args.suite},
         task_ids=set(args.task_id) if args.task_id else None,
         episode_ids=set(args.episode_id) if args.episode_id else None,
-        source_names=set(args.source_name) if args.source_name else None,
+        source_names=source_names,
     )
     if args.max_episodes:
         episodes = episodes[: args.max_episodes]

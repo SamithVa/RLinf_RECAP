@@ -435,6 +435,11 @@ def _generate_rollout(
                     for index in indices
                 ]
             )
+            if str(source.attrs.get("image_orientation", "cosmos")) == "openpi":
+                # Evaluation exports store the policy-facing horizontal flip.
+                # Cosmos expects the released rollout orientation, so undo it.
+                primary = np.ascontiguousarray(primary[:, :, ::-1])
+                wrist = np.ascontiguousarray(wrist[:, :, ::-1])
             proprios = np.asarray(source["proprio"][indices], dtype=np.float32)
             seeds = np.asarray(
                 [
