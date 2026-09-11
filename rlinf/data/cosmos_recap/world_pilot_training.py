@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import bisect
 import dataclasses
+import hashlib
 import json
 from collections import OrderedDict
 from pathlib import Path
@@ -507,6 +508,7 @@ class WorldPilotCosmosPolicyTrainingDataset:
         shuffle_seed: int = 0,
         verify_cache: bool = True,
         max_open_files: int = 4,
+        max_failure_fraction: float | None = None,
     ) -> None:
         self.dataset_dir = Path(dataset_dir).expanduser().resolve()
         self.paired_cache_dir = (
@@ -529,6 +531,10 @@ class WorldPilotCosmosPolicyTrainingDataset:
         self.shuffle_pair = bool(shuffle_pair)
         self.shuffle_seed = int(shuffle_seed)
         self.max_open_files = int(max_open_files)
+        if max_failure_fraction is not None and not (
+            0.0 <= float(max_failure_fraction) <= 1.0
+        ):
+            raise ValueError("max_failure_fraction must be between 0 and 1")
         if self.action_horizon < 1:
             raise ValueError("action_horizon must be positive")
         if self.include_wam and self.paired_cache_dir is None:
@@ -554,6 +560,45 @@ class WorldPilotCosmosPolicyTrainingDataset:
                 for episode in episodes
                 if normalize_task_description(episode.task_description)
                 == self.task_description
+            ]
+        if max_failure_fraction is not None:
+            successes = [episode for episode in episodes if episode.success]
+            failures = [episode for episode in episodes if not episode.success]
+            max_failures = int(
+                len(successes) * float(max_failure_fraction)
+                / max(1e-12, 1.0 - float(max_failure_fraction))
+            )
+            max_failures = min(max_failures, len(failures))
+            failures_by_task: dict[int, list[CosmosRolloutEpisode]] = {}
+            for episode in failures:
+                failures_by_task.setdefault(episode.task_id, []).append(episode)
+            quotas = {
+                task_id: max_failures * len(task_failures) / max(1, len(failures))
+                for task_id, task_failures in failures_by_task.items()
+            }
+            counts = {task_id: int(quota) for task_id, quota in quotas.items()}
+            remainder = max_failures - sum(counts.values())
+            for task_id in sorted(
+                quotas,
+                key=lambda value: (-(quotas[value] - counts[value]), value),
+            )[:remainder]:
+                counts[task_id] += 1
+
+            selected_failure_paths: set[Path] = set()
+            for task_id, task_failures in failures_by_task.items():
+                ranked = sorted(
+                    task_failures,
+                    key=lambda episode: hashlib.sha256(
+                        f"{self.shuffle_seed}:{episode.path.name}".encode()
+                    ).digest(),
+                )
+                selected_failure_paths.update(
+                    episode.path for episode in ranked[: counts[task_id]]
+                )
+            episodes = [
+                episode
+                for episode in episodes
+                if episode.success or episode.path in selected_failure_paths
             ]
         if not episodes:
             raise ValueError("The Cosmos-Policy dataset contains no matching episodes")
@@ -970,6 +1015,11 @@ def build_openpi_world_pilot_dataloader(
             Path(str(selection_manifest)).expanduser().read_text(encoding="utf-8")
         )
         selection_key = str(world_cfg.get("selection_manifest_key", source))
+        if selection_key not in manifest:
+            raise ValueError(
+                f"Selection manifest has no cohort {selection_key!r}: "
+                f"{selection_manifest}"
+            )
         records = manifest[selection_key]
         source_names = [Path(record["path"]).name for record in records]
     if source == "lerobot":
@@ -1006,6 +1056,11 @@ def build_openpi_world_pilot_dataloader(
             episode_ids=world_cfg.get("episode_ids"),
             source_names=source_names,
             outcomes=world_cfg.get("outcomes"),
+            max_failure_fraction=(
+                None
+                if world_cfg.get("max_failure_fraction") is None
+                else float(world_cfg.max_failure_fraction)
+            ),
             expected_episode_count=(
                 None if episode_count is None else int(episode_count)
             ),

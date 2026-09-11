@@ -44,6 +44,9 @@ from rlinf.data.cosmos_recap import (  # noqa: E402
     stable_sample_seed,
     validate_cosmos_rollout_cache,
 )
+from rlinf.data.cosmos_recap.cosmos_subprocess import (  # noqa: E402
+    CosmosValueSubprocessClient,
+)
 from rlinf.data.cosmos_recap.isolation import (  # noqa: E402
     manifest_status,
     quarantine_file,
@@ -126,6 +129,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=195)
     parser.add_argument("--num-denoising-steps", type=int, default=5)
     parser.add_argument("--gpu-rank", type=int, default=0)
+    parser.add_argument(
+        "--direct-subprocess",
+        action="store_true",
+        help=(
+            "Run the isolated Cosmos subprocess directly instead of placing "
+            "an owning worker through Ray. CUDA_VISIBLE_DEVICES must be set."
+        ),
+    )
     parser.add_argument(
         "--compression",
         choices=("none", "lzf", "gzip"),
@@ -455,7 +466,9 @@ def _generate_rollout(
                 task_descriptions=[episode.task_description] * len(indices),
                 seeds=seeds,
                 include_future_visual_latent=True,
-            ).wait()[0]
+            )
+            if not args.direct_subprocess:
+                response = response.wait()[0]
             commit_cosmos_cache_batch(
                 cache,
                 frame_indices=indices,
@@ -579,26 +592,37 @@ def main() -> None:
             for work in works
         )
     else:
-        from omegaconf import OmegaConf
-
         _reset_cluster_singleton()
         try:
-            cluster = Cluster(cluster_cfg=OmegaConf.create(_cluster_cfg()))
-            placement = PackedPlacementStrategy(
-                args.gpu_rank,
-                args.gpu_rank,
-                node_group="cosmos_value",
-            )
-            worker_group = CosmosValueWorker.create_group(
-                OmegaConf.create(_worker_cfg(args))
-            ).launch(
-                cluster=cluster,
-                placement_strategy=placement,
-                name=f"CosmosRolloutCacheWorkerShard{args.shard_index}",
-                isolate_gpu=True,
-                catch_system_failure=False,
-            )
-            health = worker_group.initialize().wait()[0]
+            if args.direct_subprocess:
+                visible_devices = os.environ.get("CUDA_VISIBLE_DEVICES")
+                if not visible_devices:
+                    raise RuntimeError(
+                        "--direct-subprocess requires CUDA_VISIBLE_DEVICES"
+                    )
+                worker_group = CosmosValueSubprocessClient(
+                    _worker_cfg(args)["cosmos_value"]
+                )
+                health = worker_group.initialize()
+            else:
+                from omegaconf import OmegaConf
+
+                cluster = Cluster(cluster_cfg=OmegaConf.create(_cluster_cfg()))
+                placement = PackedPlacementStrategy(
+                    args.gpu_rank,
+                    args.gpu_rank,
+                    node_group="cosmos_value",
+                )
+                worker_group = CosmosValueWorker.create_group(
+                    OmegaConf.create(_worker_cfg(args))
+                ).launch(
+                    cluster=cluster,
+                    placement_strategy=placement,
+                    name=f"CosmosRolloutCacheWorkerShard{args.shard_index}",
+                    isolate_gpu=True,
+                    catch_system_failure=False,
+                )
+                health = worker_group.initialize().wait()[0]
             for work in works:
                 try:
                     results.append(
@@ -637,9 +661,13 @@ def main() -> None:
         finally:
             if worker_group is not None:
                 try:
-                    shutdown = worker_group.shutdown().wait()[0]
+                    if args.direct_subprocess:
+                        shutdown = worker_group.close()
+                    else:
+                        shutdown = worker_group.shutdown().wait()[0]
                 finally:
-                    worker_group._close()
+                    if not args.direct_subprocess:
+                        worker_group._close()
             _reset_cluster_singleton()
 
     manifest_path = args.manifest

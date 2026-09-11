@@ -107,6 +107,16 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
                 "World Pilot action_dim must match native OpenPI action_dim"
             )
 
+        # OpenPI's joint PaliGemma/Action-Expert forward always checkpoints
+        # Gemma expert layers while training.  Set that state once here instead
+        # of disabling it at the start of every SFT micro-batch and making the
+        # upstream forward force-enable it again.  Keep the outer PI0 flag
+        # disabled to avoid nesting a whole-forward checkpoint around the
+        # expert's per-layer checkpoints.
+        expert = self.paligemma_with_expert.gemma_expert.model
+        if hasattr(expert, "gradient_checkpointing"):
+            expert.gradient_checkpointing = True
+
         self.world_pilot_dynamics_encoder = WorldPilotDynamicsEncoder(pilot)
         self.world_pilot_latent_cross_attention = WorldPilotLatentCrossAttention(pilot)
         self.world_pilot_action_encoder = WorldPilotActionPriorEncoder(pilot)
@@ -566,9 +576,6 @@ class OpenPi0ForWorldPilotActionPrediction(OpenPi0ForRLActionPrediction):
 
     def sft_forward(self, data, use_action_chunk_loss: bool = False, **kwargs):
         """Run native Pi0.5 flow matching with the selected World Pilot paths."""
-
-        if hasattr(self, "gradient_checkpointing_disable"):
-            self.gradient_checkpointing_disable()
         observation = data["observation"] if isinstance(data, dict) else data[0]
         actions = data["actions"] if isinstance(data, dict) else data[1]
         device = next(self.parameters()).device

@@ -1,0 +1,49 @@
+defaults:
+  - pi05_libero10_recap_matched_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+
+runner:
+  logger:
+    log_path: ${experiment.output_root}/${experiment.arm}/seed_${experiment.train_seed}
+    experiment_name: pi05_libero10_recap_teacher12k_rollout_20pct_failed_seed_${experiment.train_seed}
+  # Three passes: floor(88,112 frames / global batch 128) * 3.
+  max_steps: 2064
+  save_interval: 2064
+
+experiment:
+  arm: teacher12k_rollout_20pct_failed
+  output_root: ${oc.env:RLINF_RECAP_TEACHER12K_20_OUTPUT_ROOT,${oc.env:REPO_PATH}/results/pi05_libero10_recap_teacher12k_rollout_20pct_failed}
+
+data:
+  world_pilot:
+    include_wam: true
+    source: cosmos_policy
+    dataset_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero10_recap_matched_v1/teacher_source
+    paired_cache_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero10_recap_matched_v1/teacher_cache
+    advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero10_recap_matched_v1/teacher_advantages
+    advantage_tag: recap_n5_q40_fail300
+    # Recorded rollouts contain executed LIBERO commands (-1=open, +1=closed).
+    # Convert them to the OpenPI training contract (1=open, 0=closed).
+    action_representation: cosmos_signed_minus1_plus1
+    task_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    outcomes: [true, false]
+    max_failure_fraction: 0.20
+    expected_episode_count: 256
+    expected_frame_count: 88112
+
+actor:
+  micro_batch_size: 16
+  model:
+    openpi:
+      world_pilot:
+        use_latent_steering: true
+        use_action_steering: false
+        use_value_steering: true
+        use_recap_cfg: true
+        condition_dropout_prob: 0.3
+        condition_dropout_mode: joint

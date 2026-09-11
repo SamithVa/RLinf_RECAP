@@ -62,6 +62,8 @@ def _validate_contract(cfg: DictConfig) -> None:
             "LIBERO-10 evaluator must evaluate task ids 0..9 exactly; got "
             f"{list(cfg.env.eval.task_id_filter)!r}"
         )
+    if bool(cfg.runner.get("allow_partial_eval", False)):
+        return
     if int(cfg.runner.expected_num_trajectories) != 500:
         raise ValueError("LIBERO-10 evaluator requires 50 trajectories per task")
     if int(cfg.env.eval.episodes_per_task) != 50:

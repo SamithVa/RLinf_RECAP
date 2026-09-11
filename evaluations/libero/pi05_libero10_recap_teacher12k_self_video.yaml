@@ -1,0 +1,25 @@
+defaults:
+  - pi05_libero10_recap_teacher12k_self
+  - _self_
+
+experiment:
+  output_root: ${oc.env:REPO_PATH}/results/pi05_libero10_recap_teacher12k_self_failure_videos
+
+runner:
+  allow_partial_eval: true
+  expected_num_trajectories: 10
+  result_path: ${experiment.output_root}/eval_result.json
+  logger:
+    log_path: ${experiment.output_root}/logs
+    experiment_name: pi05_libero10_recap_teacher12k_self_failure_videos
+
+env:
+  eval:
+    episodes_per_task: 1
+    total_num_envs: 8
+    max_steps_per_rollout_epoch: 1056
+    video_cfg:
+      save_video: true
+      video_base_dir: ${experiment.output_root}/videos
+      fps: 20
+      info_on_video: true

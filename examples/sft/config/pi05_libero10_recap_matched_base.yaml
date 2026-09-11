@@ -78,7 +78,7 @@ actor:
     add_value_head: false
     num_steps: 10
     openpi_data:
-      norm_stats_path: /home/data/wanshan/workspace/vla/starVLA_pi05/dataset/libero_10ep_per_task_seed42_openpi_norm_stats.json
+      norm_stats_path: /home/data/wanshan/workspace/vla/starVLA_pi05/dataset/libero_10_openpi_norm_stats.json
     openpi:
       config_name: pi05_libero
       checkpoint_format: native
