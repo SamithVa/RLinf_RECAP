@@ -8,7 +8,7 @@
 #
 #     https://www.apache.org/licenses/LICENSE-2.0
 
-"""Evaluate one native OpenPI World Pilot arm on all LIBERO-10 tasks."""
+"""Evaluate one native OpenPI World Pilot arm on a ten-task LIBERO suite."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ from rlinf.workers.env.env_worker import EnvWorker
 mp.set_start_method("spawn", force=True)
 
 TASK_IDS = tuple(range(10))
+SUPPORTED_SUITES = {"libero_10", "libero_spatial"}
 
 
 def _load_rollout_worker():
@@ -53,21 +54,25 @@ def _load_eval_runner():
 
 
 def _validate_contract(cfg: DictConfig) -> None:
-    if str(cfg.experiment.suite) != "libero_10":
-        raise ValueError("LIBERO-10 evaluator requires experiment.suite=libero_10")
+    suite = str(cfg.experiment.suite)
+    if suite not in SUPPORTED_SUITES:
+        raise ValueError(
+            "Evaluator supports only libero_10 and libero_spatial; "
+            f"got {suite!r}"
+        )
     if cfg.experiment.task_id is not None:
         raise ValueError("Complete LIBERO-10 evaluation must not set one task_id")
     if list(cfg.env.eval.task_id_filter) != list(TASK_IDS):
         raise ValueError(
-            "LIBERO-10 evaluator must evaluate task ids 0..9 exactly; got "
+            "Evaluator must evaluate task ids 0..9 exactly; got "
             f"{list(cfg.env.eval.task_id_filter)!r}"
         )
     if bool(cfg.runner.get("allow_partial_eval", False)):
         return
     if int(cfg.runner.expected_num_trajectories) != 500:
-        raise ValueError("LIBERO-10 evaluator requires 50 trajectories per task")
+        raise ValueError("Evaluator requires 50 trajectories per task")
     if int(cfg.env.eval.episodes_per_task) != 50:
-        raise ValueError("LIBERO-10 evaluator requires episodes_per_task=50")
+        raise ValueError("Evaluator requires episodes_per_task=50")
 
 
 @hydra.main(

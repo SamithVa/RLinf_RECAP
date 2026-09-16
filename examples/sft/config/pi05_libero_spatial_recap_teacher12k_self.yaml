@@ -1,0 +1,52 @@
+defaults:
+  - pi05_libero10_recap_matched_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+
+runner:
+  logger:
+    log_path: ${experiment.output_root}/${experiment.arm}/seed_${experiment.train_seed}
+    experiment_name: pi05_libero_spatial_recap_teacher12k_self_seed_${experiment.train_seed}
+  # Three passes: floor(54,320 selected frames / global batch 64) * 3.
+  max_steps: 2544
+  save_interval: 2544
+
+experiment:
+  arm: teacher12k_self_rollout_n16
+  output_root: ${oc.env:RLINF_RECAP_SPATIAL_OUTPUT_ROOT,${oc.env:REPO_PATH}/results/pi05_libero_spatial_recap_teacher12k_self_n16}
+
+data:
+  world_pilot:
+    suite: libero_spatial
+    include_wam: true
+    source: cosmos_policy
+    dataset_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero_spatial_recap_teacher12k/teacher_source
+    paired_cache_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero_spatial_recap_teacher12k/teacher_cache
+    advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_libero_spatial_recap_teacher12k/teacher_advantages
+    advantage_tag: recap_n16_q40_fail300
+    # Recorded rollouts contain executed LIBERO commands (-1=open, +1=closed).
+    action_representation: cosmos_signed_minus1_plus1
+    task_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    outcomes: [true, false]
+    max_failure_fraction: 0.20
+    expected_episode_count: 370
+    expected_frame_count: 54320
+
+actor:
+  micro_batch_size: 16
+  global_batch_size: 64
+  model:
+    openpi_data:
+      norm_stats_path: /home/data/wanshan/workspace/vla/starVLA_pi05/dataset/libero_openpi_norm_stats.json
+    openpi:
+      world_pilot:
+        use_latent_steering: true
+        use_action_steering: false
+        use_value_steering: true
+        use_recap_cfg: true
+        condition_dropout_prob: 0.3
+        condition_dropout_mode: joint

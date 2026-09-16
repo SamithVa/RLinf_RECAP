@@ -1,0 +1,45 @@
+defaults:
+  - pi05_libero10_teacher_e3_plus
+  - _self_
+
+cluster:
+  component_placement:
+    env: ${oc.env:RLINF_TEACHER_EVAL_ACCELERATORS,'0-3'}
+    rollout: ${oc.env:RLINF_TEACHER_EVAL_ACCELERATORS,'0-3'}
+
+experiment:
+  suite: libero_spatial
+  task_name: libero_spatial
+  arm: teacher12k_spatial_self_rollout
+  output_root: ${oc.env:RLINF_SPATIAL_ROLLOUT_ROOT,${oc.env:REPO_PATH}/results/pi05_few_shot_teacher_12k_libero_spatial_eval}
+
+runner:
+  ckpt_path: /home/data/wanshan/workspace/vla/starVLA_pi05/checkpoints/pi05_few_shot_teacher_12k/full_weights.pt
+  expected_num_trajectories: 500
+  result_path: ${experiment.output_root}/eval_result.json
+  logger:
+    log_path: ${experiment.output_root}/logs
+    experiment_name: pi05_few_shot_teacher_12k_libero_spatial
+
+env:
+  eval:
+    task_suite_name: libero_spatial
+    task_id_filter: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    episodes_per_task: 50
+    total_num_envs: 32
+    max_episode_steps: 240
+    max_steps_per_rollout_epoch: 3840
+    data_collection:
+      enabled: true
+      save_dir: ${experiment.output_root}/trajectories
+      export_format: lerobot
+      robot_type: panda
+      fps: 20
+      only_success: false
+      finalize_interval: 10
+      resume: false
+
+rollout:
+  model:
+    openpi_data:
+      norm_stats_path: /home/data/wanshan/workspace/vla/starVLA_pi05/dataset/libero_openpi_norm_stats.json

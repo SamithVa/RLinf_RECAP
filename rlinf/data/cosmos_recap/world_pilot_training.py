@@ -492,6 +492,7 @@ class WorldPilotCosmosPolicyTrainingDataset:
         *,
         dataset_dir: str | Path,
         paired_cache_dir: str | Path | None,
+        suite: str,
         task_description: str | None,
         task_ids: list[int] | tuple[int, ...] | None,
         episode_ids: list[int] | tuple[int, ...] | None,
@@ -511,6 +512,7 @@ class WorldPilotCosmosPolicyTrainingDataset:
         max_failure_fraction: float | None = None,
     ) -> None:
         self.dataset_dir = Path(dataset_dir).expanduser().resolve()
+        self.suite = str(suite)
         self.paired_cache_dir = (
             Path(paired_cache_dir).expanduser().resolve()
             if paired_cache_dir is not None
@@ -546,7 +548,7 @@ class WorldPilotCosmosPolicyTrainingDataset:
 
         episodes = read_cosmos_rollout_episodes(
             self.dataset_dir,
-            suites={"libero_10"},
+            suites={self.suite},
             task_ids=None if task_ids is None else {int(value) for value in task_ids},
             episode_ids=(
                 None if episode_ids is None else {int(value) for value in episode_ids}
@@ -1049,6 +1051,7 @@ def build_openpi_world_pilot_dataloader(
         base_dataset = WorldPilotCosmosPolicyTrainingDataset(
             dataset_dir=world_cfg.dataset_dir,
             paired_cache_dir=world_cfg.paired_cache_dir if include_wam else None,
+            suite=str(world_cfg.get("suite", "libero_10")),
             task_description=(
                 None if task_description is None else str(task_description)
             ),
