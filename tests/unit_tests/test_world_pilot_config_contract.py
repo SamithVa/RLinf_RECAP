@@ -183,6 +183,24 @@ def test_libero10_expert_sft_uses_single_8000_step_config() -> None:
     assert pilot.use_recap_cfg is False
 
 
+def test_coeva_recap_uses_evo_targets_without_changing_training_budget(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("REPO_PATH", str(REPO_ROOT))
+    cfg = _compose("pi05_coeva_libero10_recap_self_evo")
+    world_pilot = cfg.data.world_pilot
+
+    assert cfg.actor.model.model_path.endswith("/checkpoints/coeva")
+    assert world_pilot.advantage_tag == "recap_n16_evo_cfail1_q40_exact"
+    assert world_pilot.max_failure_fraction == pytest.approx(0.2)
+    assert world_pilot.expected_episode_count == 371
+    assert world_pilot.expected_frame_count == 119_392
+    assert cfg.actor.micro_batch_size == 16
+    assert cfg.actor.global_batch_size == 64
+    assert cfg.runner.max_steps == 5_595
+    assert cfg.actor.optim.total_training_steps == 5_595
+
+
 def test_libero10_recap_eval_uses_full_balanced_protocol() -> None:
     expected = {
         "e0": ("baseline", False, False, False),

@@ -37,12 +37,15 @@ from rlinf.data.cosmos_recap import (  # noqa: E402
     CosmosRolloutEpisode,
     IsotonicModel,
     compute_n_step_advantage,
+    compute_n_step_advantage_from_dense_rewards,
     compute_task_threshold,
     cosmos_advantage_sidecar_path,
     cosmos_rollout_cache_path,
     cosmos_rollout_fingerprint,
     fit_isotonic_increasing,
     make_advantage_labels,
+    make_dense_rewards_from_targets,
+    make_evo_normalized_targets,
     make_exact_top_fraction_labels,
     make_rewards_and_returns,
     normalize_minus_one_zero,
@@ -108,6 +111,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--lookahead", type=int, default=10)
     parser.add_argument("--gamma", type=float, default=1.0)
     parser.add_argument("--failure-reward", type=float, default=-300.0)
+    parser.add_argument(
+        "--target-scheme",
+        choices=("starvla_fixed_failure", "evo_task_relative"),
+        default="starvla_fixed_failure",
+        help="Return/target construction; the default preserves existing artifacts.",
+    )
+    parser.add_argument(
+        "--failure-coef",
+        type=float,
+        default=1.0,
+        help="Evo task-relative failure cost as a multiple of task max length.",
+    )
     parser.add_argument("--positive-fraction", type=float, default=0.3)
     parser.add_argument(
         "--label-rule",
@@ -140,8 +155,12 @@ def parse_args() -> argparse.Namespace:
         parser.error("--lookahead must be positive")
     if not 0.0 < args.gamma <= 1.0:
         parser.error("--gamma must be in (0, 1]")
-    if args.failure_reward >= 0.0:
+    if args.target_scheme == "starvla_fixed_failure" and args.failure_reward >= 0.0:
         parser.error("--failure-reward must be negative")
+    if not np.isfinite(args.failure_coef) or args.failure_coef < 0.0:
+        parser.error("--failure-coef must be finite and non-negative")
+    if args.target_scheme == "evo_task_relative" and not np.isclose(args.gamma, 1.0):
+        parser.error("--target-scheme=evo_task_relative requires --gamma=1.0")
     if not 0.0 < args.positive_fraction < 1.0:
         parser.error("--positive-fraction must be in (0, 1)")
     if not 0.0 < args.validation_fraction < 1.0:
@@ -272,20 +291,52 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     episodes, fingerprint = _discover(args)
     rewards_by_name: dict[str, np.ndarray] = {}
     returns_by_name: dict[str, np.ndarray] = {}
-    all_returns = []
-    for cached in episodes:
-        rewards, returns = make_rewards_and_returns(
-            cached.episode.num_frames,
-            success=cached.episode.success,
-            gamma=args.gamma,
-            failure_reward=args.failure_reward,
+    normalized_targets_by_name: dict[str, np.ndarray] = {}
+    task_max_frames = {
+        task_key: max(
+            episode.episode.num_frames
+            for episode in episodes
+            if episode.task_key == task_key
         )
-        rewards_by_name[cached.episode.path.name] = rewards
-        returns_by_name[cached.episode.path.name] = returns
-        all_returns.append(returns)
-    concatenated_returns = np.concatenate(all_returns)
-    return_min = float(concatenated_returns.min())
-    return_max = float(concatenated_returns.max())
+        for task_key in {episode.task_key for episode in episodes}
+    }
+    if args.target_scheme == "starvla_fixed_failure":
+        all_returns = []
+        for cached in episodes:
+            rewards, returns = make_rewards_and_returns(
+                cached.episode.num_frames,
+                success=cached.episode.success,
+                gamma=args.gamma,
+                failure_reward=args.failure_reward,
+            )
+            rewards_by_name[cached.episode.path.name] = rewards
+            returns_by_name[cached.episode.path.name] = returns
+            all_returns.append(returns)
+        concatenated_returns = np.concatenate(all_returns)
+        return_min = float(concatenated_returns.min())
+        return_max = float(concatenated_returns.max())
+        normalized_targets_by_name = {
+            name: normalize_minus_one_zero(returns, return_min, return_max)
+            for name, returns in returns_by_name.items()
+        }
+        reward_units = "raw_fixed_failure_return"
+        return_units = "raw_fixed_failure_return"
+    else:
+        return_min = -1.0
+        return_max = 0.0
+        for cached in episodes:
+            name = cached.episode.path.name
+            targets = make_evo_normalized_targets(
+                cached.episode.num_frames,
+                success=cached.episode.success,
+                task_max_frames=task_max_frames[cached.task_key],
+                failure_coef=args.failure_coef,
+            )
+            normalized_targets_by_name[name] = targets
+            returns_by_name[name] = targets
+            rewards_by_name[name] = make_dense_rewards_from_targets(targets)
+        reward_units = "normalized_target_delta"
+        return_units = "normalized_value_target"
 
     models: dict[tuple[str, str], IsotonicModel] = {}
     thresholds: dict[tuple[str, str], float] = {}
@@ -304,11 +355,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         train_values = np.concatenate([episode.values for episode in train_episodes])
         train_targets = np.concatenate(
             [
-                normalize_minus_one_zero(
-                    returns_by_name[episode.episode.path.name],
-                    return_min,
-                    return_max,
-                )
+                normalized_targets_by_name[episode.episode.path.name]
                 for episode in train_episodes
             ]
         )
@@ -319,24 +366,28 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         for episode in task_episodes:
             name = episode.episode.path.name
             calibrated = model.predict(episode.values)
-            n_step = compute_n_step_advantage(
-                rewards_by_name[name],
-                returns_by_name[name],
-                calibrated,
-                lookahead=args.lookahead,
-                gamma=args.gamma,
-                return_min=return_min,
-                return_max=return_max,
-            )
-            normalized_return = normalize_minus_one_zero(
-                returns_by_name[name],
-                return_min,
-                return_max,
-            )
+            if args.target_scheme == "starvla_fixed_failure":
+                n_step = compute_n_step_advantage(
+                    rewards_by_name[name],
+                    returns_by_name[name],
+                    calibrated,
+                    lookahead=args.lookahead,
+                    gamma=args.gamma,
+                    return_min=return_min,
+                    return_max=return_max,
+                )
+            else:
+                n_step = compute_n_step_advantage_from_dense_rewards(
+                    rewards_by_name[name],
+                    calibrated,
+                    lookahead=args.lookahead,
+                )
+            normalized_return = normalized_targets_by_name[name]
             episode_outputs[name] = {
                 "rewards": rewards_by_name[name],
                 "returns": returns_by_name[name],
                 "normalized_return": normalized_return,
+                "value_target": normalized_return,
                 "calibrated_value": calibrated,
                 "value_next": n_step.value_next,
                 "reward_sum_raw": n_step.reward_sum_raw,
@@ -358,6 +409,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "name": _task_name(task_key, episodes),
             "description": task_episodes[0].episode.task_description,
             "task_id": task_episodes[0].episode.task_id,
+            "task_max_frames": task_max_frames[task_key],
             "train_episodes": [episode.episode.path.name for episode in train_episodes],
             "validation_episodes": [
                 episode.episode.path.name
@@ -435,6 +487,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         calibration.attrs["lookahead"] = args.lookahead
         calibration.attrs["gamma"] = args.gamma
         calibration.attrs["failure_reward"] = args.failure_reward
+        calibration.attrs["failure_coef"] = args.failure_coef
+        calibration.attrs["failure_reward_active"] = (
+            args.target_scheme == "starvla_fixed_failure"
+        )
+        calibration.attrs["failure_coef_active"] = (
+            args.target_scheme == "evo_task_relative"
+        )
+        calibration.attrs["target_scheme"] = args.target_scheme
+        calibration.attrs["reward_units"] = reward_units
+        calibration.attrs["return_units"] = return_units
         calibration.attrs["positive_fraction"] = args.positive_fraction
         calibration.attrs["label_rule"] = args.label_rule
         calibration.attrs["validation_fraction"] = args.validation_fraction
@@ -447,6 +509,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             group.attrs["threshold_source"] = provenance["threshold_source"]
             group.attrs["label_rule"] = provenance["label_rule"]
             group.attrs["threshold_tie_policy"] = provenance["threshold_tie_policy"]
+            group.attrs["task_max_frames"] = provenance["task_max_frames"]
             group.attrs["train_episodes_json"] = json.dumps(
                 provenance["train_episodes"]
             )
@@ -501,6 +564,17 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             sidecar.attrs["lookahead"] = args.lookahead
             sidecar.attrs["gamma"] = args.gamma
             sidecar.attrs["failure_reward"] = args.failure_reward
+            sidecar.attrs["failure_coef"] = args.failure_coef
+            sidecar.attrs["failure_reward_active"] = (
+                args.target_scheme == "starvla_fixed_failure"
+            )
+            sidecar.attrs["failure_coef_active"] = (
+                args.target_scheme == "evo_task_relative"
+            )
+            sidecar.attrs["target_scheme"] = args.target_scheme
+            sidecar.attrs["reward_units"] = reward_units
+            sidecar.attrs["return_units"] = return_units
+            sidecar.attrs["task_max_frames"] = task_max_frames[cached.task_key]
             sidecar.attrs["positive_fraction"] = args.positive_fraction
             sidecar.attrs["label_rule"] = args.label_rule
             sidecar.attrs["threshold_tie_policy"] = args.threshold_tie_policy
@@ -548,7 +622,17 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "cache_dir": str(args.cache_dir),
             "lookahead": args.lookahead,
             "gamma": args.gamma,
-            "failure_reward": args.failure_reward,
+            "failure_reward": (
+                args.failure_reward
+                if args.target_scheme == "starvla_fixed_failure"
+                else None
+            ),
+            "failure_coef": (
+                args.failure_coef if args.target_scheme == "evo_task_relative" else None
+            ),
+            "target_scheme": args.target_scheme,
+            "reward_units": reward_units,
+            "return_units": return_units,
             "positive_fraction": args.positive_fraction,
             "label_rule": args.label_rule,
             "threshold_tie_policy": args.threshold_tie_policy,

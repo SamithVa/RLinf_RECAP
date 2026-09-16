@@ -33,6 +33,7 @@ from rlinf.data.cosmos_recap import (
     commit_cosmos_cache_batch,
     compute_lerobot_v3_norm_stats,
     compute_n_step_advantage,
+    compute_n_step_advantage_from_dense_rewards,
     compute_task_threshold,
     convert_starvla_pi05_key_to_openpi,
     convert_starvla_pi05_state_dict,
@@ -46,6 +47,8 @@ from rlinf.data.cosmos_recap import (
     load_pi05_state_dict,
     make_action_chunk,
     make_advantage_labels,
+    make_dense_rewards_from_targets,
+    make_evo_normalized_targets,
     make_exact_top_fraction_labels,
     make_rewards_and_returns,
     normalize_task_description,
@@ -838,6 +841,77 @@ def test_recap_reward_calibration_and_fixed_n_step_fixture():
     np.testing.assert_allclose(result.value_next, [-0.4, -0.2, 0.0, 0.0])
     np.testing.assert_allclose(result.reward_sum_raw, [-2.0, -2.0, -1.0, 0.0])
     np.testing.assert_array_equal(result.num_valid_rewards, [2, 2, 2, 1])
+
+
+def test_evo_task_relative_targets_and_dense_rewards():
+    success_targets = make_evo_normalized_targets(
+        3,
+        success=True,
+        task_max_frames=3,
+    )
+    failure_targets = make_evo_normalized_targets(
+        2,
+        success=False,
+        task_max_frames=3,
+    )
+
+    np.testing.assert_allclose(success_targets, [-2 / 6, -1 / 6, 0.0])
+    np.testing.assert_allclose(failure_targets, [-4 / 6, -3 / 6])
+    np.testing.assert_allclose(
+        make_dense_rewards_from_targets(success_targets),
+        [-1 / 6, -1 / 6, 0.0],
+    )
+    np.testing.assert_allclose(
+        make_dense_rewards_from_targets(failure_targets),
+        [-1 / 6, -3 / 6],
+        atol=1e-7,
+    )
+
+
+@pytest.mark.parametrize("success", [False, True])
+def test_evo_dense_advantage_is_zero_for_perfect_values(success):
+    targets = make_evo_normalized_targets(
+        5,
+        success=success,
+        task_max_frames=6,
+    )
+    result = compute_n_step_advantage_from_dense_rewards(
+        make_dense_rewards_from_targets(targets),
+        targets,
+        lookahead=3,
+    )
+
+    np.testing.assert_allclose(result.continuous, 0.0, atol=1e-7)
+    np.testing.assert_array_equal(result.num_valid_rewards, [3, 3, 3, 2, 1])
+
+
+def test_evo_failure_terminal_does_not_create_positive_advantage_jump():
+    targets = make_evo_normalized_targets(
+        528,
+        success=False,
+        task_max_frames=528,
+    )
+    calibrated = np.full(528, -0.428085, dtype=np.float32)
+    result = compute_n_step_advantage_from_dense_rewards(
+        make_dense_rewards_from_targets(targets),
+        calibrated,
+        lookahead=16,
+    )
+
+    assert targets[-1] == pytest.approx(-0.5)
+    assert np.all(result.continuous[-16:] < 0.0)
+
+
+def test_evo_targets_validate_task_scale():
+    with pytest.raises(ValueError, match="at least num_frames"):
+        make_evo_normalized_targets(4, success=True, task_max_frames=3)
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        make_evo_normalized_targets(
+            4,
+            success=False,
+            task_max_frames=4,
+            failure_coef=-1.0,
+        )
 
 
 def test_recap_threshold_and_labels_preserve_starvla_semantics():

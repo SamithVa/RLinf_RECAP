@@ -114,6 +114,55 @@ def normalize_minus_one_zero(
     return ((values - minimum) / width - 1.0).astype(np.float32)
 
 
+def make_evo_normalized_targets(
+    num_frames: int,
+    *,
+    success: bool,
+    task_max_frames: int,
+    failure_coef: float = 1.0,
+) -> np.ndarray:
+    """Construct Evo-RL task-relative value targets directly in ``[-1, 0]``.
+
+    Successful and failed trajectories share a task-specific time scale. A
+    failed trajectory receives an additional ``task_max_frames *
+    failure_coef`` cost before normalization. With the default coefficient,
+    successful targets occupy ``[-0.5, 0]`` and failed targets occupy
+    ``[-1, -0.5]`` when an episode reaches the task maximum length.
+    """
+
+    if num_frames < 1:
+        raise ValueError("num_frames must be positive")
+    if task_max_frames < num_frames:
+        raise ValueError(
+            "task_max_frames must be at least num_frames, got "
+            f"{task_max_frames} and {num_frames}"
+        )
+    if not np.isfinite(failure_coef) or failure_coef < 0.0:
+        raise ValueError("failure_coef must be finite and non-negative")
+
+    failure_cost = task_max_frames * failure_coef
+    denominator = task_max_frames + failure_cost
+    if denominator <= 0.0:
+        raise ValueError("The target normalization denominator must be positive")
+    remaining = np.arange(num_frames - 1, -1, -1, dtype=np.float32)
+    costs = remaining + (0.0 if success else failure_cost)
+    return np.clip(-costs / denominator, -1.0, 0.0).astype(np.float32)
+
+
+def make_dense_rewards_from_targets(targets: np.ndarray) -> np.ndarray:
+    """Convert normalized value targets into telescoping dense rewards."""
+
+    targets = np.asarray(targets, dtype=np.float32)
+    if targets.ndim != 1 or len(targets) == 0:
+        raise ValueError(f"targets must be a non-empty vector, got {targets.shape}")
+    if not np.isfinite(targets).all():
+        raise ValueError("targets must contain only finite values")
+    rewards = np.empty_like(targets)
+    rewards[:-1] = targets[:-1] - targets[1:]
+    rewards[-1] = targets[-1]
+    return rewards
+
+
 def fit_isotonic_increasing(x: np.ndarray, y: np.ndarray) -> IsotonicModel:
     """Fit increasing isotonic regression with the pool-adjacent-violators rule."""
 
@@ -242,6 +291,55 @@ def compute_n_step_advantage(
     )
 
 
+def compute_n_step_advantage_from_dense_rewards(
+    rewards: np.ndarray,
+    calibrated_values: np.ndarray,
+    *,
+    lookahead: int,
+) -> NStepAdvantage:
+    """Compute Evo-RL's undiscounted N-step advantage on normalized rewards."""
+
+    rewards = np.asarray(rewards, dtype=np.float32)
+    calibrated_values = np.asarray(calibrated_values, dtype=np.float32)
+    if rewards.ndim != 1 or len(rewards) == 0:
+        raise ValueError(f"rewards must be a non-empty vector, got {rewards.shape}")
+    if calibrated_values.shape != rewards.shape:
+        raise ValueError(
+            "calibrated_values must be frame-aligned with rewards: "
+            f"{calibrated_values.shape}/{rewards.shape}"
+        )
+    if not np.isfinite(rewards).all() or not np.isfinite(calibrated_values).all():
+        raise ValueError(
+            "rewards and calibrated_values must contain only finite values"
+        )
+    if lookahead < 1:
+        raise ValueError("lookahead must be positive")
+
+    length = len(rewards)
+    continuous = np.empty(length, dtype=np.float32)
+    value_next = np.empty(length, dtype=np.float32)
+    reward_sum = np.empty(length, dtype=np.float32)
+    num_valid_rewards = np.empty(length, dtype=np.int16)
+    for index in range(length):
+        next_index = index + lookahead
+        valid = min(lookahead, length - index)
+        dense_sum = float(np.sum(rewards[index : index + valid], dtype=np.float64))
+        next_value = (
+            0.0 if next_index >= length else float(calibrated_values[next_index])
+        )
+        continuous[index] = dense_sum + next_value - calibrated_values[index]
+        value_next[index] = next_value
+        reward_sum[index] = dense_sum
+        num_valid_rewards[index] = valid
+
+    return NStepAdvantage(
+        continuous=continuous,
+        value_next=value_next,
+        reward_sum_raw=reward_sum,
+        num_valid_rewards=num_valid_rewards,
+    )
+
+
 def compute_task_threshold(
     failure_advantages: list[np.ndarray],
     train_advantages: list[np.ndarray],
@@ -326,9 +424,12 @@ __all__ = [
     "IsotonicModel",
     "NStepAdvantage",
     "compute_n_step_advantage",
+    "compute_n_step_advantage_from_dense_rewards",
     "compute_task_threshold",
     "fit_isotonic_increasing",
     "make_advantage_labels",
+    "make_dense_rewards_from_targets",
+    "make_evo_normalized_targets",
     "make_exact_top_fraction_labels",
     "make_rewards_and_returns",
     "normalize_minus_one_zero",
