@@ -49,5 +49,9 @@ construction and does not claim to solve value-model resolution.
 - Training config:
   `examples/sft/config/pi05_coeva_libero10_recap_self_evo.yaml`
 
-Training is ready but has not started because no safe four-GPU block is
-currently available; GPUs 0-3 are already at about 74 GiB each.
+Training was launched on GPUs 0-3 when they briefly became free. A separate
+`Ctrl-World` job then started on the same four GPUs and occupied about 62 GiB
+per device. RECAP optimizer initialization consequently ran out of memory
+before step 1; container `pi05-coeva-libero10-self-recap-evo` exited with code
+255 and produced no checkpoint. The run remains ready to retry when four GPUs
+are exclusively available.
