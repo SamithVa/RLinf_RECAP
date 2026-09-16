@@ -295,33 +295,48 @@ def render_episode_video(
         label=f"threshold={threshold:.4f}",
     )
     adv_ax.legend(fontsize=7, loc="upper right")
-    adv_ax.plot(
-        np.arange(num_frames), advantage, color="tab:red", linewidth=1, alpha=0.7
+    (adv_trace,) = adv_ax.plot(
+        [], [], color="0.35", linewidth=1.2, alpha=0.9, label="history"
     )
+    adv_cursor = adv_ax.axvline(0, color="tab:blue", linewidth=1, alpha=0.7)
 
     value_ax = fig.add_subplot(gs[1, 1])
     value_ax.set_title("value", fontsize=10)
     value_ax.set_xlabel("frame")
     value_ax.grid(True, alpha=0.3)
+    value_traces: list[tuple[Any, np.ndarray]] = []
     if "calibrated_value" in episode.arrays:
-        value_ax.plot(
-            np.arange(num_frames),
-            episode.arrays["calibrated_value"],
+        calibrated_value = episode.arrays["calibrated_value"]
+        (trace,) = value_ax.plot(
+            [],
+            [],
             color="tab:green",
             linewidth=1,
             alpha=0.7,
             label="calibrated",
         )
+        value_traces.append((trace, calibrated_value))
     if "cosmos_value" in episode.arrays:
-        value_ax.plot(
-            np.arange(num_frames),
-            episode.arrays["cosmos_value"],
+        cosmos_value = episode.arrays["cosmos_value"]
+        (trace,) = value_ax.plot(
+            [],
+            [],
             color="tab:blue",
             linewidth=1,
             alpha=0.6,
             label="raw",
         )
+        value_traces.append((trace, cosmos_value))
+    value_cursor = value_ax.axvline(0, color="tab:blue", linewidth=1, alpha=0.7)
     value_ax.legend(fontsize=7, loc="upper right")
+    if value_traces:
+        plotted_values = np.concatenate([values for _, values in value_traces])
+        value_span = float(plotted_values.max() - plotted_values.min())
+        value_pad = value_span * 0.15 + 1e-6
+        value_ax.set_ylim(
+            plotted_values.min() - value_pad,
+            plotted_values.max() + value_pad,
+        )
 
     adv_span = float(advantage.max() - advantage.min())
     pad = adv_span * 0.15 + 1e-6
@@ -381,8 +396,15 @@ def render_episode_video(
         images[0].set_array(frames[frame_index])
         if has_wrist:
             images[1].set_array(episode.wrist[frame_index])
+        history = np.arange(frame_index + 1)
+        adv_trace.set_data(history, advantage[: frame_index + 1])
         adv_marker.set_data([frame_index], [advantage[frame_index]])
         above = bool(positive[frame_index])
+        adv_marker.set_color("tab:green" if above else "tab:red")
+        adv_cursor.set_xdata([frame_index, frame_index])
+        value_cursor.set_xdata([frame_index, frame_index])
+        for trace, values in value_traces:
+            trace.set_data(history, values[: frame_index + 1])
         for border in borders:
             border.set_visible(above)
         for overlay in overlays:
@@ -393,7 +415,14 @@ def render_episode_video(
             f"adv={advantage[frame_index]:+.4f}"
             + ("  [POSITIVE]" if above else "  [negative]")
         )
-        return images + [adv_marker] + borders + overlays + [title]
+        return (
+            images
+            + [adv_trace, adv_marker, adv_cursor, value_cursor]
+            + [trace for trace, _ in value_traces]
+            + borders
+            + overlays
+            + [title]
+        )
 
     anim = FuncAnimation(
         fig,
