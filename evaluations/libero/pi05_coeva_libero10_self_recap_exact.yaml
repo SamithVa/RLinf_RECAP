@@ -1,0 +1,63 @@
+defaults:
+  - pi05_libero10_world_pilot/common
+  - _self_
+
+cluster:
+  component_placement:
+    env: ${oc.env:RLINF_RECAP_EVAL_ACCELERATORS,0-3}
+    rollout: ${oc.env:RLINF_RECAP_EVAL_ACCELERATORS,0-3}
+
+experiment:
+  arm: coeva_self_rollout_recap_n16_exact
+  output_root: ${oc.env:RLINF_RECAP_EVAL_ROOT,${oc.env:REPO_PATH}/results/pi05_coeva_libero10_self_recap_exact_eval}
+
+runner:
+  ckpt_path: ${oc.env:PI05_RECAP_CHECKPOINT,${oc.env:REPO_PATH}/results/pi05_coeva_libero10_self_recap_exact/coeva_self_rollout_n16_exact/seed_42/pi05_coeva_libero10_self_recap_exact_seed_42/checkpoints/global_step_5595/actor/model_state_dict/full_weights.pt}
+  result_path: ${experiment.output_root}/eval_result.json
+  logger:
+    log_path: ${experiment.output_root}/logs
+    experiment_name: pi05_coeva_libero10_self_recap_exact_eval
+
+env:
+  eval:
+    total_num_envs: 32
+    # 17 waves x 520 steps cover 50 ordered reset states for every task.
+    max_steps_per_rollout_epoch: 8848
+    data_collection:
+      enabled: false
+
+rollout:
+  execution_action_chunks: 16
+  model:
+    model_path: ${oc.env:PI05_RECAP_BASE_MODEL,${oc.env:REPO_PATH}/checkpoints/coeva}
+    num_action_chunks: 16
+    openpi_data:
+      norm_stats_path: ${oc.env:PI05_RECAP_NORM_STATS,${oc.env:REPO_PATH}/checkpoints/coeva/physical-intelligence/libero/norm_stats.json}
+    openpi:
+      action_chunk: 16
+      action_horizon: 16
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        use_action_steering: false
+        use_value_steering: true
+        use_recap_cfg: true
+        recap_unconditional_prob: 0.1
+        recap_guidance_scale: 1.5
+        recap_positive_suffix: "\nAdvantage: positive"
+        condition_dropout_prob: 0.0
+        condition_dropout_mode: none
+        action_horizon: 16
+        pi05_action_representation: openpi_normalized_gripper_minus1_plus1
+        paired_cache_schema: rlinf.cosmos-world-pilot-libero-e3-plus.v1
+        value_input_dim: 3
+        value_hidden_dim: 256
+        value_epsilon: 0.0001
+  online_world_pilot:
+    enabled: true
+    intervention_mode: none
+    policy_dir: ${oc.env:COSMOS_POLICY_DIR,${oc.env:REPO_PATH}/model/Cosmos-Policy-LIBERO-Predict2-2B}
+    base_model_dir: ${oc.env:COSMOS_BASE_MODEL_DIR,${oc.env:REPO_PATH}/model/Cosmos-Predict2-2B-Video2World}
+    python_interpreter_path: ${oc.env:COSMOS_PYTHON,${oc.env:REPO_PATH}/.venv/cosmos/bin/python}
+    cache_dir: ${experiment.output_root}/cosmos_runtime_cache
+    seed: ${runner.eval_seed}
