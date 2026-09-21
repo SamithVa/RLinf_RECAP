@@ -116,6 +116,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--task-id", type=int, action="append")
     parser.add_argument("--episode-id", type=int, action="append")
     parser.add_argument("--source-name", action="append")
+    parser.add_argument("--selection-manifest", type=Path)
+    parser.add_argument("--selection-manifest-key", default="cosmos")
     parser.add_argument("--num-shards", type=int, default=1)
     parser.add_argument("--shard-index", type=int, default=0)
     parser.add_argument("--max-episodes", type=int, default=0)
@@ -207,6 +209,25 @@ def _select_episodes(
     args: argparse.Namespace,
 ) -> list[CosmosRolloutEpisode]:
     requested_names = set(args.source_name or ())
+    if args.selection_manifest is not None:
+        manifest = json.loads(args.selection_manifest.read_text(encoding="utf-8"))
+        if args.selection_manifest_key not in manifest:
+            raise ValueError(
+                "Selection manifest has no cohort "
+                f"{args.selection_manifest_key!r}: {args.selection_manifest}"
+            )
+        manifest_names = {
+            Path(record["path"]).name
+            for record in manifest[args.selection_manifest_key]
+        }
+        if requested_names:
+            requested_names.intersection_update(manifest_names)
+            if not requested_names:
+                raise ValueError(
+                    "Explicit source names do not overlap the selection manifest"
+                )
+        else:
+            requested_names = manifest_names
     requested_tasks = set(args.task_id or ())
     requested_episodes = set(args.episode_id or ())
     selected = []
@@ -222,6 +243,12 @@ def _select_episodes(
         if requested_episodes and episode.episode_id not in requested_episodes:
             continue
         selected.append(episode)
+    if requested_names:
+        missing = requested_names - {episode.path.name for episode in selected}
+        if missing:
+            raise ValueError(
+                f"Requested rollout names were not selected: {sorted(missing)}"
+            )
     selected = [
         episode
         for position, episode in enumerate(selected)
@@ -231,10 +258,6 @@ def _select_episodes(
         selected = selected[: args.max_episodes]
     if not selected:
         raise ValueError("No Cosmos rollouts matched the requested selection")
-    if requested_names:
-        missing = requested_names - {episode.path.name for episode in selected}
-        if missing:
-            raise ValueError(f"Requested rollout names were not selected: {sorted(missing)}")
     return selected
 
 
@@ -428,10 +451,13 @@ def _generate_rollout(
         }
     generated = 0
     started = time.perf_counter()
-    with h5py.File(episode.path, "r") as source, h5py.File(
-        work.partial_path,
-        "r+",
-    ) as cache:
+    with (
+        h5py.File(episode.path, "r") as source,
+        h5py.File(
+            work.partial_path,
+            "r+",
+        ) as cache,
+    ):
         for offset in range(0, len(work.pending_frames), args.batch_size):
             indices = work.pending_frames[offset : offset + args.batch_size]
             primary = np.stack(
@@ -673,8 +699,7 @@ def main() -> None:
     manifest_path = args.manifest
     if manifest_path is None:
         manifest_path = args.output_dir / (
-            f"manifest-shard-{args.shard_index:05d}-of-"
-            f"{args.num_shards:05d}.json"
+            f"manifest-shard-{args.shard_index:05d}-of-{args.num_shards:05d}.json"
         )
     payload = {
         "schema_version": COSMOS_ROLLOUT_CACHE_SCHEMA_VERSION,
@@ -708,7 +733,9 @@ def main() -> None:
     print(json.dumps(payload, indent=2))
     print(f"Manifest: {manifest_path}")
     if fatal_error is not None:
-        raise RuntimeError(f"Rollout cache generation failed: {fatal_error}") from fatal_error
+        raise RuntimeError(
+            f"Rollout cache generation failed: {fatal_error}"
+        ) from fatal_error
 
 
 if __name__ == "__main__":

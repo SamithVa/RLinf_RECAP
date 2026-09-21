@@ -1,0 +1,58 @@
+defaults:
+  - pi05_libero10_recap_matched_base
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+
+cluster:
+  component_placement:
+    actor: ${oc.env:RLINF_RECAP_TRAIN_ACCELERATORS,0-3}
+
+runner:
+  logger:
+    log_path: ${experiment.output_root}/${experiment.arm}/seed_${experiment.train_seed}
+    experiment_name: pi05_coeva_libero10_${experiment.arm}_seed_${experiment.train_seed}
+  # Equal compute for both sources: 341,760 samples at global batch 64.
+  max_steps: 5340
+  save_interval: 5340
+
+experiment:
+  arm: null
+  train_seed: 42
+  output_root: ${oc.env:RLINF_COEVA_RECAP_SOURCE_OUTPUT_ROOT,${oc.env:REPO_PATH}/results/pi05_coeva_libero10_recap_source_matched_v2}
+
+data:
+  world_pilot:
+    suite: libero_10
+    selection_manifest: ${oc.env:REPO_PATH}/datasets/derived/pi05_coeva_libero10_recap_source_matched_v2/cohort_manifest.json
+    expected_episode_count: 353
+    advantage_tag: recap_n16_evo_cfail1_q40_exact_all
+    action_representation: cosmos_signed_minus1_plus1
+    max_failure_fraction: null
+
+actor:
+  micro_batch_size: 16
+  global_batch_size: 64
+  model:
+    model_path: ${oc.env:REPO_PATH}/checkpoints/coeva
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/checkpoints/coeva/physical-intelligence/libero/norm_stats.json
+    openpi:
+      action_chunk: 16
+      action_horizon: 16
+      world_pilot:
+        use_latent_steering: true
+        use_action_steering: false
+        use_value_steering: true
+        use_recap_cfg: true
+        recap_unconditional_prob: 0.1
+        recap_guidance_scale: 1.5
+        condition_dropout_prob: 0.3
+        condition_dropout_mode: joint
+        action_horizon: 16
+  optim:
+    lr_warmup_steps: 204
+    total_training_steps: ${runner.max_steps}

@@ -105,8 +105,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--selection-manifest",
         type=Path,
-        help="Matched-cohort JSON manifest whose Cosmos records select source files.",
+        help="Matched-cohort JSON manifest whose selected records choose source files.",
     )
+    parser.add_argument("--selection-manifest-key", default="cosmos")
     parser.add_argument("--max-episodes", type=int, default=0)
     parser.add_argument("--lookahead", type=int, default=10)
     parser.add_argument("--gamma", type=float, default=1.0)
@@ -141,7 +142,16 @@ def parse_args() -> argparse.Namespace:
         help=(
             "inclusive preserves advantage >= threshold; exact deterministically "
             "selects exactly the requested fraction from the threshold-fitting "
-            "training population"
+            "population"
+        ),
+    )
+    parser.add_argument(
+        "--threshold-population",
+        choices=("train", "all"),
+        default="train",
+        help=(
+            "Episodes used to fit task thresholds. 'all' reproduces Evo-RL's "
+            "per-task threshold over every inferred frame."
         ),
     )
     parser.add_argument("--validation-fraction", type=float, default=0.2)
@@ -219,7 +229,15 @@ def _discover(args: argparse.Namespace) -> tuple[list[CachedEpisode], str]:
     source_names = set(args.source_name) if args.source_name else None
     if args.selection_manifest is not None:
         manifest = json.loads(args.selection_manifest.read_text(encoding="utf-8"))
-        manifest_names = {Path(record["path"]).name for record in manifest["cosmos"]}
+        if args.selection_manifest_key not in manifest:
+            raise ValueError(
+                "Selection manifest has no cohort "
+                f"{args.selection_manifest_key!r}: {args.selection_manifest}"
+            )
+        manifest_names = {
+            Path(record["path"]).name
+            for record in manifest[args.selection_manifest_key]
+        }
         source_names = (
             manifest_names
             if source_names is None
@@ -363,6 +381,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         models[task_key] = model
         train_advantages = []
         failure_advantages = []
+        all_advantages = []
+        all_failure_advantages = []
         for episode in task_episodes:
             name = episode.episode.path.name
             calibrated = model.predict(episode.values)
@@ -394,13 +414,24 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 "num_valid_rewards": n_step.num_valid_rewards,
                 "advantage_continuous": n_step.continuous,
             }
+            all_advantages.append(n_step.continuous)
+            if not episode.episode.success:
+                all_failure_advantages.append(n_step.continuous)
             if episode.split == "train":
                 train_advantages.append(n_step.continuous)
                 if not episode.episode.success:
                     failure_advantages.append(n_step.continuous)
+        threshold_advantages = (
+            all_advantages if args.threshold_population == "all" else train_advantages
+        )
+        threshold_failure_advantages = (
+            all_failure_advantages
+            if args.threshold_population == "all"
+            else failure_advantages
+        )
         threshold = compute_task_threshold(
-            failure_advantages,
-            train_advantages,
+            threshold_failure_advantages,
+            threshold_advantages,
             positive_fraction=args.positive_fraction,
             label_rule=args.label_rule,
         )
@@ -417,22 +448,33 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 if episode.split == "validation"
             ],
             "threshold_source": (
-                "all_train"
+                "all_episodes"
                 if args.label_rule == "top_fraction"
-                else "failure"
-                if failure_advantages
+                and args.threshold_population == "all"
+                else "all_train"
+                if args.label_rule == "top_fraction"
+                else "failure_episodes"
+                if threshold_failure_advantages and args.threshold_population == "all"
+                else "failure_train"
+                if threshold_failure_advantages
+                else "all_episodes"
+                if args.threshold_population == "all"
                 else "all_train"
             ),
+            "threshold_population": args.threshold_population,
             "label_rule": args.label_rule,
             "threshold_tie_policy": args.threshold_tie_policy,
         }
         if args.threshold_tie_policy == "exact":
+            ranking_pool = (
+                task_episodes if args.threshold_population == "all" else train_episodes
+            )
             if args.label_rule == "starvla":
                 ranking_episodes = [
-                    episode for episode in train_episodes if not episode.episode.success
+                    episode for episode in ranking_pool if not episode.episode.success
                 ]
             else:
-                ranking_episodes = train_episodes
+                ranking_episodes = ranking_pool
             if ranking_episodes:
                 ranking_values = np.concatenate(
                     [
@@ -499,6 +541,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         calibration.attrs["return_units"] = return_units
         calibration.attrs["positive_fraction"] = args.positive_fraction
         calibration.attrs["label_rule"] = args.label_rule
+        calibration.attrs["threshold_population"] = args.threshold_population
         calibration.attrs["validation_fraction"] = args.validation_fraction
         calibration.attrs["seed"] = args.seed
         for task_key, model in models.items():
@@ -509,6 +552,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             group.attrs["threshold_source"] = provenance["threshold_source"]
             group.attrs["label_rule"] = provenance["label_rule"]
             group.attrs["threshold_tie_policy"] = provenance["threshold_tie_policy"]
+            group.attrs["threshold_population"] = provenance["threshold_population"]
             group.attrs["task_max_frames"] = provenance["task_max_frames"]
             group.attrs["train_episodes_json"] = json.dumps(
                 provenance["train_episodes"]
@@ -578,6 +622,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             sidecar.attrs["positive_fraction"] = args.positive_fraction
             sidecar.attrs["label_rule"] = args.label_rule
             sidecar.attrs["threshold_tie_policy"] = args.threshold_tie_policy
+            sidecar.attrs["threshold_population"] = args.threshold_population
             sidecar.attrs["advantage_threshold"] = threshold
             sidecar.attrs["return_min"] = return_min
             sidecar.attrs["return_max"] = return_max
@@ -636,6 +681,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "positive_fraction": args.positive_fraction,
             "label_rule": args.label_rule,
             "threshold_tie_policy": args.threshold_tie_policy,
+            "threshold_population": args.threshold_population,
             "validation_fraction": args.validation_fraction,
             "seed": args.seed,
             "return_min": return_min,

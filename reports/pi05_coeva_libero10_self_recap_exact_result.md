@@ -156,6 +156,86 @@ stochastic policy and online conditioner remain matched:
   experiment.output_root="$REPO_PATH/results/pi05_coeva_libero10_self_recap_exact_eval_seed196"
 ```
 
+### EGL container and CUDA library preflight
+
+The four-seed matched rerun on 2026-09-20 exposed a container-specific startup
+failure. The baseline completed normally, but the first RECAP job failed before
+rollout because Transformer Engine called `ldconfig -p` and could not discover
+`libnvrtc`:
+
+```text
+RuntimeError: Cosmos subprocess exited with code 1
+subprocess.CalledProcessError: ldconfig -p | grep 'libnvrtc'
+```
+
+This is not a model, checkpoint, Cosmos asset, or GPU-memory failure. The
+minimal `egl-docker:550.163.01` image exposes the NVIDIA driver but does not add
+the CUDA 12 libraries installed in the Cosmos virtual environment to the
+container's dynamic-linker cache. Register all of those library directories
+after creating the container and before launching an online-Cosmos evaluation:
+
+```bash
+docker exec -u root egl_docker bash -lc '
+  find /home/data/wanshan/workspace/vla/starVLA_pi05/cosmos-policy/.venv/\
+lib/python3.10/site-packages/nvidia \
+    -mindepth 2 -maxdepth 2 -type d -name lib -print0 \
+  | xargs -0 ldconfig
+'
+
+docker exec -u 1022:1022 egl_docker \
+  /home/data/wanshan/workspace/vla/starVLA_pi05/cosmos-policy/.venv/bin/python \
+  -c 'import transformer_engine; print("transformer_engine import OK")'
+```
+
+The linker-cache update is local to the container and must be repeated whenever
+`egl_docker` is recreated. A successful preflight prints
+`transformer_engine import OK`. Merely adding the directories to
+`LD_LIBRARY_PATH` is insufficient for this failure because Transformer Engine
+explicitly queries `ldconfig -p`.
+
+PyOpenGL may separately print that `libOpenGL.so.0` is unavailable. In this EGL
+setup that message is a nonfatal library probe: environment workers continue
+initializing through `libEGL`, models allocate GPU memory, and trials begin.
+Treat it as fatal only when it is followed by an EGL initialization traceback
+or no trials start. Do not confuse that warning with the fatal missing-NVRTC
+Cosmos import above.
+
+### Matched multi-seed rerun status
+
+The rerun uses seeds 195--198 for both arms, 32 parallel environments, fixed
+ordered reset states, and 50 trials for every task. Its resumable entrypoint is
+`evaluations/run_pi05_coeva_libero10_self_recap_multiseed.sh`, and outputs are
+stored under `results/pi05_coeva_libero10_self_recap_multiseed/`.
+
+The first matched baseline result completed before the NVRTC failure:
+
+| Arm | Seed | Overall | Per-task successes |
+|---|---:|---:|---|
+| Baseline | 195 | 60.8% (304/500) | 35, 33, 26, 47, 27, 23, 31, 40, 22, 20 |
+
+This is slightly different from the earlier 59.4% seed-195 baseline, which used
+48 parallel environments. Consequently, the multi-seed analysis must compare
+only results produced by the new matched runner; it must not combine the old
+baseline with new RECAP results. After registering the CUDA libraries, the
+runner was resumed and correctly skipped the validated baseline result.
+
+The resumed sweep later exposed a second infrastructure failure on RECAP seed
+196: one Ray worker died before trials began, distributed collectives lost the
+peer, and the remaining ranks waited indefinitely while GPU utilization stayed
+at 0%. The process did not exit by itself. The multi-seed runner now applies a
+one-hour timeout to baseline evaluations and a two-hour timeout to online-Cosmos
+RECAP evaluations. When this signature appears, discard the incomplete result,
+stop the container to clear the stale Ray cluster and Cosmos subprocesses,
+repeat the CUDA-library preflight in a fresh container, and resume. Validated
+results are skipped, so recovery does not rerun completed arm/seed pairs.
+
+RECAP seed 198 later hit `Timed out waiting for Cosmos subprocess startup`
+while one of four workers was still loading its checkpoint under the inherited
+240-second limit. This failure occurred before any trajectory and does not
+produce a valid result. The exact-RECAP evaluation config now allows 600
+seconds for startup; this changes initialization tolerance only and leaves
+seeds, weights, inference, and metrics unchanged.
+
 ## Artifacts
 
 - Baseline evaluation:

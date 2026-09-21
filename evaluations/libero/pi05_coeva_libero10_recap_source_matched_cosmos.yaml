@@ -1,0 +1,18 @@
+defaults:
+  - pi05_coeva_libero10_self_recap_exact
+  - _self_
+
+experiment:
+  arm: cosmos_rollout_recap_matched_v2
+  output_root: ${oc.env:RLINF_RECAP_EVAL_ROOT,${oc.env:REPO_PATH}/results/pi05_coeva_libero10_recap_source_matched_v2_eval/cosmos/seed_${runner.eval_seed}}
+
+runner:
+  ckpt_path: ${oc.env:PI05_RECAP_CHECKPOINT,${oc.env:REPO_PATH}/results/pi05_coeva_libero10_recap_source_matched_v2/cosmos_rollout_recap/seed_42/pi05_coeva_libero10_cosmos_rollout_recap_seed_42/checkpoints/global_step_5340/actor/model_state_dict/full_weights.pt}
+  result_path: ${experiment.output_root}/eval_result.json
+  logger:
+    log_path: ${experiment.output_root}/logs
+    experiment_name: pi05_coeva_libero10_cosmos_rollout_recap_matched_v2_seed_${runner.eval_seed}
+
+rollout:
+  online_world_pilot:
+    cache_dir: ${experiment.output_root}/cosmos_runtime_cache

@@ -61,3 +61,6 @@ rollout:
     python_interpreter_path: ${oc.env:COSMOS_PYTHON,${oc.env:REPO_PATH}/.venv/cosmos/bin/python}
     cache_dir: ${experiment.output_root}/cosmos_runtime_cache
     seed: ${runner.eval_seed}
+    # Four concurrent Cosmos workers can occasionally need more than the
+    # shared 240-second default while loading checkpoints from disk.
+    startup_timeout_seconds: 600
