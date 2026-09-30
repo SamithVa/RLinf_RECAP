@@ -1,0 +1,18 @@
+defaults:
+  - pi05_coeva_libero10_recap_source_matched_cosmos
+  - _self_
+
+experiment:
+  arm: cycle2_student_self_rollout_recap_30s6f
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_30s6f_gripper_fixed_eval/self/seed_${runner.eval_seed}
+
+runner:
+  ckpt_path: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_30s6f_gripper_fixed/cycle2_student_self_rollout_recap_30s6f/seed_42/pi05_coeva_libero10_cycle2_student_self_rollout_recap_30s6f_seed_42/checkpoints/global_step_5340/actor/model_state_dict/full_weights.pt
+  logger:
+    experiment_name: pi05_coevo_cycle2_self_recap_30s6f_seed_${runner.eval_seed}
+
+rollout:
+  model:
+    model_path: ${oc.env:REPO_PATH}/checkpoints/coevo_cycle2
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/checkpoints/coevo_cycle2/physical-intelligence/libero/norm_stats.json

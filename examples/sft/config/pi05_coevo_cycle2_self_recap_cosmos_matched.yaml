@@ -1,0 +1,18 @@
+defaults:
+  - pi05_coevo_cycle2_self_recap_30s6f
+  - _self_
+
+experiment:
+  arm: cycle2_self_rollout_recap_cosmos_matched
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_cosmos_matched
+
+actor:
+  group_name: Pi05CoevoCycle2SelfRecapCosmosMatchedActor
+
+data:
+  world_pilot:
+    dataset_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_cosmos_matched/source
+    expected_episode_count: 353
+    expected_frame_count: 115056
+    paired_cache_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_cosmos_matched/cosmos_cache
+    advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_cosmos_matched/advantages

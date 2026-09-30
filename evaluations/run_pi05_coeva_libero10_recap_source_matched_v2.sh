@@ -87,7 +87,7 @@ for seed in "${seeds[@]}"; do
   for arm in "${arms[@]}"; do
     case "${arm}" in
       self)
-        config=pi05_coeva_libero10_recap_source_matched_self
+        config="${RLINF_RECAP_EVAL_SELF_CONFIG:-pi05_coeva_libero10_recap_source_matched_self}"
         ;;
       cosmos)
         config=pi05_coeva_libero10_recap_source_matched_cosmos

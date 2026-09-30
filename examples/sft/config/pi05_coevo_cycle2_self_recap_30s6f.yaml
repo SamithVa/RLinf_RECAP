@@ -1,0 +1,26 @@
+defaults:
+  - pi05_coeva_libero10_recap_source_matched_base
+  - _self_
+
+experiment:
+  arm: cycle2_student_self_rollout_recap_30s6f
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_30s6f_gripper_fixed
+
+actor:
+  group_name: Pi05CoevoCycle2SelfRecap30S6FActor
+  model:
+    model_path: ${oc.env:REPO_PATH}/checkpoints/coevo_cycle2
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/checkpoints/coevo_cycle2/physical-intelligence/libero/norm_stats.json
+
+data:
+  world_pilot:
+    dataset_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_30s6f/source
+    selection_manifest: null
+    selection_manifest_key: self
+    expected_episode_count: 360
+    expected_frame_count: 114976
+    paired_cache_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_30s6f/cosmos_cache
+    advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_30s6f/advantages
+    # The collector records commands after the LIBERO adapter: -1=open, +1=closed.
+    action_representation: cosmos_signed_minus1_plus1
