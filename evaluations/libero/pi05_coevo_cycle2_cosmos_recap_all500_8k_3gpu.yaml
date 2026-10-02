@@ -1,0 +1,11 @@
+defaults:
+  - pi05_coevo_cycle2_cosmos_recap_all500_8k
+  - _self_
+
+experiment:
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_cosmos_recap_all500_8k_eval_gpus123/cosmos/seed_${runner.eval_seed}
+
+env:
+  eval:
+    # Ten environments per rollout rank on GPUs 1, 2, and 3.
+    total_num_envs: 30

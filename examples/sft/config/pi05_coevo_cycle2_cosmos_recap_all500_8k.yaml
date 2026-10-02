@@ -1,0 +1,15 @@
+defaults:
+  - pi05_coevo_cycle2_cosmos_recap_all500
+  - _self_
+
+experiment:
+  arm: cosmos_all500_recap_8k
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_cosmos_recap_all500_8k
+
+runner:
+  max_steps: 8000
+  save_interval: 8000
+  resume_dir: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_cosmos_recap_all500/cosmos_all500_recap/seed_42/pi05_coeva_libero10_cosmos_all500_recap_seed_42/checkpoints/global_step_5340
+
+actor:
+  group_name: Pi05CoevoCycle2CosmosAll500Recap8kActor

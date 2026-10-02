@@ -1,0 +1,27 @@
+defaults:
+  - pi05_coeva_libero10_recap_source_matched_cosmos
+  - _self_
+
+experiment:
+  arm: cosmos_all500_recap
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_cosmos_recap_all500
+
+runner:
+  # Keep one recovery point before the final checkpoint (about 32 GiB each).
+  save_interval: 2670
+
+actor:
+  group_name: Pi05CoevoCycle2CosmosAll500RecapActor
+  model:
+    model_path: ${oc.env:REPO_PATH}/checkpoints/coevo_cycle2
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/checkpoints/coevo_cycle2/physical-intelligence/libero/norm_stats.json
+
+data:
+  world_pilot:
+    selection: all_libero10
+    selection_manifest: null
+    expected_episode_count: 500
+    expected_frame_count: 137752
+    paired_cache_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coeva_libero10_recap_source_matched_v2/cosmos_cache
+    advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_cosmos_recap_all500/advantages

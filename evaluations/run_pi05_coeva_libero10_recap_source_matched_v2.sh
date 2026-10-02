@@ -90,7 +90,7 @@ for seed in "${seeds[@]}"; do
         config="${RLINF_RECAP_EVAL_SELF_CONFIG:-pi05_coeva_libero10_recap_source_matched_self}"
         ;;
       cosmos)
-        config=pi05_coeva_libero10_recap_source_matched_cosmos
+        config="${RLINF_RECAP_EVAL_COSMOS_CONFIG:-pi05_coeva_libero10_recap_source_matched_cosmos}"
         ;;
       *)
         echo "Invalid evaluation arm: ${arm}" >&2

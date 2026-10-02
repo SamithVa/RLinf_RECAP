@@ -27,3 +27,5 @@ model/
 datasets/
 results/
 checkpoints/
+rollout_videos/
+rollout_first_frames/
