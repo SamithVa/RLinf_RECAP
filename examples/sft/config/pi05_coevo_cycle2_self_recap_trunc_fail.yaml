@@ -1,0 +1,19 @@
+defaults:
+  - pi05_coevo_cycle2_self_recap_cosmos_matched
+  - _self_
+
+experiment:
+  arm: cycle2_self_rollout_recap_trunc_fail
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_trunc_fail
+
+actor:
+  group_name: Pi05CoevoCycle2SelfRecapTruncFailActor
+
+data:
+  world_pilot:
+    # Failed episodes are cut to the Cosmos-data median failure length per task.
+    dataset_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_trunc_fail/source
+    expected_episode_count: 353
+    expected_frame_count: 100248
+    paired_cache_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_trunc_fail/cosmos_cache
+    advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/pi05_coevo_cycle2_self_recap_trunc_fail/advantages
