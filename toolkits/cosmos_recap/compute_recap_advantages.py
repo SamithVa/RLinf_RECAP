@@ -167,6 +167,15 @@ def parse_args() -> argparse.Namespace:
             "per-task threshold over every inferred frame."
         ),
     )
+    parser.add_argument(
+        "--intervention-positive",
+        action="store_true",
+        help=(
+            "Force frames flagged in the source episode's 'intervention' dataset "
+            "positive (pi*0.6 treats expert corrections as positive); all other "
+            "frames keep their advantage-based labels"
+        ),
+    )
     parser.add_argument("--validation-fraction", type=float, default=0.2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--overwrite", action="store_true")
@@ -313,6 +322,19 @@ def _cache_sha256(path: Path) -> str:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def _read_intervention(path: Path, num_frames: int) -> np.ndarray:
+    """Return the per-frame intervention flags of a rollout (all False if absent)."""
+
+    h5py = _import_h5py()
+    with h5py.File(path, "r") as source:
+        if "intervention" not in source:
+            return np.zeros(num_frames, dtype=np.bool_)
+        flags = np.asarray(source["intervention"], dtype=np.bool_)
+    if flags.shape != (num_frames,):
+        raise ValueError(f"intervention has shape {flags.shape}, expected {num_frames}")
+    return flags
 
 
 def _label_diagnostics(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -632,6 +654,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 threshold=threshold,
                 label_rule=args.label_rule,
             )
+        intervention = _read_intervention(episode.path, episode.num_frames)
+        if args.intervention_positive:
+            labels = np.asarray(labels, dtype=np.bool_) | intervention
         sidecar_path = cosmos_advantage_sidecar_path(
             args.output_dir,
             args.tag,
@@ -686,6 +711,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             sidecar.create_dataset("cosmos_value", data=cached.values)
             for field, values in output.items():
                 sidecar.create_dataset(field, data=values)
+            sidecar.attrs["intervention_positive"] = args.intervention_positive
+            sidecar.create_dataset("intervention", data=intervention)
             sidecar.create_dataset("advantage", data=labels, dtype=np.bool_)
         os.replace(temporary_sidecar, sidecar_path)
         diagnostic_rows.append(
@@ -756,6 +783,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "label_rule": args.label_rule,
             "threshold_tie_policy": args.threshold_tie_policy,
             "threshold_population": args.threshold_population,
+            "intervention_positive": args.intervention_positive,
             "validation_fraction": args.validation_fraction,
             "seed": args.seed,
             "return_min": return_min,

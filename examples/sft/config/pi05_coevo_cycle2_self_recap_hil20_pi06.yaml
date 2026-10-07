@@ -1,0 +1,16 @@
+defaults:
+  - pi05_coevo_cycle2_self_recap_hil20
+  - _self_
+
+# pi*0.6 labels: raw-progress advantage, top 30% per task positive for every
+# frame regardless of outcome, and intervention (Cosmos-control) frames forced positive.
+experiment:
+  arm: cycle2_self_rollout_recap_hil20_pi06
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_hil20_pi06
+
+actor:
+  group_name: Pi05CoevoCycle2SelfRecapHil20Pi06Actor
+
+data:
+  world_pilot:
+    advantage_tag: recap_n16_raw_top30_iv_exact_all
