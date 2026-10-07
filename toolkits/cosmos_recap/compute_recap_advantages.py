@@ -38,6 +38,7 @@ from rlinf.data.cosmos_recap import (  # noqa: E402
     IsotonicModel,
     compute_n_step_advantage,
     compute_n_step_advantage_from_dense_rewards,
+    compute_raw_progress_advantage,
     compute_task_threshold,
     cosmos_advantage_sidecar_path,
     cosmos_rollout_cache_path,
@@ -124,6 +125,18 @@ def parse_args() -> argparse.Namespace:
         default=1.0,
         help="Evo task-relative failure cost as a multiple of task max length.",
     )
+    parser.add_argument(
+        "--value-source",
+        choices=("calibrated", "raw"),
+        default="calibrated",
+        help=(
+            "calibrated uses per-task isotonic values with the target-scheme "
+            "rewards; raw uses V(t+N) - V(t) on uncalibrated Cosmos progress "
+            "values with outcome-dependent terminal values"
+        ),
+    )
+    parser.add_argument("--raw-success-terminal", type=float, default=1.0)
+    parser.add_argument("--raw-failure-terminal", type=float, default=0.0)
     parser.add_argument("--positive-fraction", type=float, default=0.3)
     parser.add_argument(
         "--label-rule",
@@ -302,6 +315,35 @@ def _cache_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _label_diagnostics(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Summarize label balance by outcome and frames tied at the threshold."""
+
+    def rates(subset: list[dict[str, Any]]) -> dict[str, Any]:
+        frames = sum(row["frames"] for row in subset)
+        if not frames:
+            return {"frames": 0, "positive_rate": None, "threshold_tie_rate": None}
+        return {
+            "frames": frames,
+            "positive_rate": sum(row["positives"] for row in subset) / frames,
+            "threshold_tie_rate": sum(row["tied"] for row in subset) / frames,
+        }
+
+    def by_outcome(subset: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "all": rates(subset),
+            "success": rates([row for row in subset if row["success"]]),
+            "failure": rates([row for row in subset if not row["success"]]),
+        }
+
+    return {
+        "overall": by_outcome(rows),
+        "tasks": {
+            task: by_outcome([row for row in rows if row["task"] == task])
+            for task in sorted({row["task"] for row in rows})
+        },
+    }
+
+
 def run(args: argparse.Namespace) -> dict[str, Any]:
     """Compute calibration, continuous advantages, and binary labels."""
 
@@ -386,7 +428,15 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         for episode in task_episodes:
             name = episode.episode.path.name
             calibrated = model.predict(episode.values)
-            if args.target_scheme == "starvla_fixed_failure":
+            if args.value_source == "raw":
+                n_step = compute_raw_progress_advantage(
+                    episode.values,
+                    success=episode.episode.success,
+                    lookahead=args.lookahead,
+                    success_terminal_value=args.raw_success_terminal,
+                    failure_terminal_value=args.raw_failure_terminal,
+                )
+            elif args.target_scheme == "starvla_fixed_failure":
                 n_step = compute_n_step_advantage(
                     rewards_by_name[name],
                     returns_by_name[name],
@@ -539,6 +589,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         calibration.attrs["target_scheme"] = args.target_scheme
         calibration.attrs["reward_units"] = reward_units
         calibration.attrs["return_units"] = return_units
+        calibration.attrs["value_source"] = args.value_source
+        calibration.attrs["raw_success_terminal"] = args.raw_success_terminal
+        calibration.attrs["raw_failure_terminal"] = args.raw_failure_terminal
         calibration.attrs["positive_fraction"] = args.positive_fraction
         calibration.attrs["label_rule"] = args.label_rule
         calibration.attrs["threshold_population"] = args.threshold_population
@@ -565,6 +618,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     os.replace(temporary_calibration, calibration_path)
 
     summaries = []
+    diagnostic_rows = []
     for cached in episodes:
         episode = cached.episode
         name = episode.path.name
@@ -619,6 +673,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             sidecar.attrs["reward_units"] = reward_units
             sidecar.attrs["return_units"] = return_units
             sidecar.attrs["task_max_frames"] = task_max_frames[cached.task_key]
+            sidecar.attrs["value_source"] = args.value_source
+            sidecar.attrs["raw_success_terminal"] = args.raw_success_terminal
+            sidecar.attrs["raw_failure_terminal"] = args.raw_failure_terminal
             sidecar.attrs["positive_fraction"] = args.positive_fraction
             sidecar.attrs["label_rule"] = args.label_rule
             sidecar.attrs["threshold_tie_policy"] = args.threshold_tie_policy
@@ -631,6 +688,19 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 sidecar.create_dataset(field, data=values)
             sidecar.create_dataset("advantage", data=labels, dtype=np.bool_)
         os.replace(temporary_sidecar, sidecar_path)
+        diagnostic_rows.append(
+            {
+                "task": task_provenance[cached.task_key]["name"],
+                "success": episode.success,
+                "frames": episode.num_frames,
+                "positives": int(labels.sum()),
+                "tied": int(
+                    np.isclose(
+                        output["advantage_continuous"], threshold, rtol=0.0, atol=1e-6
+                    ).sum()
+                ),
+            }
+        )
         summaries.append(
             {
                 # Keep both names for compatibility with the released StarVLA
@@ -657,6 +727,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             for episode in episodes
         ]
     )
+    label_diagnostics = _label_diagnostics(diagnostic_rows)
     payload = {
         "schema_version": COSMOS_ADVANTAGE_SCHEMA_VERSION,
         "status": "passed",
@@ -678,6 +749,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "target_scheme": args.target_scheme,
             "reward_units": reward_units,
             "return_units": return_units,
+            "value_source": args.value_source,
+            "raw_success_terminal": args.raw_success_terminal,
+            "raw_failure_terminal": args.raw_failure_terminal,
             "positive_fraction": args.positive_fraction,
             "label_rule": args.label_rule,
             "threshold_tie_policy": args.threshold_tie_policy,
@@ -714,6 +788,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "mean": float(all_advantages.mean()),
             "std": float(all_advantages.std()),
         },
+        "label_diagnostics": label_diagnostics,
         "episodes": summaries,
     }
     manifest_path = args.manifest or (output_root / "manifest.json")

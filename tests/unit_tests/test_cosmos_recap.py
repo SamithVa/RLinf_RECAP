@@ -34,6 +34,7 @@ from rlinf.data.cosmos_recap import (
     compute_lerobot_v3_norm_stats,
     compute_n_step_advantage,
     compute_n_step_advantage_from_dense_rewards,
+    compute_raw_progress_advantage,
     compute_task_threshold,
     convert_starvla_pi05_key_to_openpi,
     convert_starvla_pi05_state_dict,
@@ -883,6 +884,30 @@ def test_evo_dense_advantage_is_zero_for_perfect_values(success):
 
     np.testing.assert_allclose(result.continuous, 0.0, atol=1e-7)
     np.testing.assert_array_equal(result.num_valid_rewards, [3, 3, 3, 2, 1])
+
+
+@pytest.mark.parametrize(("success", "terminal"), [(True, 1.0), (False, 0.0)])
+def test_raw_progress_advantage_bootstraps_outcome_terminal(success, terminal):
+    raw = np.array([0.1, 0.3, 0.6, 0.8], dtype=np.float32)
+
+    result = compute_raw_progress_advantage(raw, success=success, lookahead=2)
+
+    np.testing.assert_allclose(result.value_next, [0.6, 0.8, terminal, terminal])
+    np.testing.assert_allclose(
+        result.continuous, [0.5, 0.5, terminal - 0.6, terminal - 0.8], atol=1e-7
+    )
+    np.testing.assert_array_equal(result.num_valid_rewards, [2, 2, 2, 1])
+
+
+def test_raw_progress_advantage_ranks_stalling_below_progress():
+    progressing = np.linspace(0.1, 0.9, 40, dtype=np.float32)
+    stalled = np.full(40, 0.9, dtype=np.float32)
+
+    moving = compute_raw_progress_advantage(progressing, success=True, lookahead=8)
+    stuck = compute_raw_progress_advantage(stalled, success=False, lookahead=8)
+
+    assert moving.continuous[:32].min() > stuck.continuous[:32].max()
+    assert stuck.continuous[-1] < 0.0
 
 
 def test_evo_failure_terminal_does_not_create_positive_advantage_jump():

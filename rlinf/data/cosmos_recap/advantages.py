@@ -340,6 +340,48 @@ def compute_n_step_advantage_from_dense_rewards(
     )
 
 
+def compute_raw_progress_advantage(
+    raw_values: np.ndarray,
+    *,
+    success: bool,
+    lookahead: int,
+    success_terminal_value: float = 1.0,
+    failure_terminal_value: float = 0.0,
+) -> NStepAdvantage:
+    """Compute ``V(t + N) - V(t)`` directly on uncalibrated Cosmos values.
+
+    Raw Cosmos values behave like task progress in ``[0, 1]``. Frames whose
+    lookahead runs past the episode end bootstrap from an outcome-dependent
+    terminal value, so stalling before a timeout scores below steady progress.
+    """
+
+    raw_values = np.asarray(raw_values, dtype=np.float32)
+    if raw_values.ndim != 1 or len(raw_values) == 0:
+        raise ValueError(
+            f"raw_values must be a non-empty vector, got {raw_values.shape}"
+        )
+    if not np.isfinite(raw_values).all():
+        raise ValueError("raw_values must contain only finite values")
+    if lookahead < 1:
+        raise ValueError("lookahead must be positive")
+
+    length = len(raw_values)
+    terminal = success_terminal_value if success else failure_terminal_value
+    indices = np.arange(length)
+    next_indices = indices + lookahead
+    value_next = np.where(
+        next_indices < length,
+        raw_values[np.minimum(next_indices, length - 1)],
+        np.float32(terminal),
+    ).astype(np.float32)
+    return NStepAdvantage(
+        continuous=(value_next - raw_values).astype(np.float32),
+        value_next=value_next,
+        reward_sum_raw=np.zeros(length, dtype=np.float32),
+        num_valid_rewards=np.minimum(lookahead, length - indices).astype(np.int16),
+    )
+
+
 def compute_task_threshold(
     failure_advantages: list[np.ndarray],
     train_advantages: list[np.ndarray],

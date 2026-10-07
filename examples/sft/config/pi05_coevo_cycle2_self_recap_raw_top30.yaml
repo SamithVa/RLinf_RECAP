@@ -1,0 +1,14 @@
+defaults:
+  - pi05_coevo_cycle2_self_recap_cosmos_matched
+  - _self_
+
+experiment:
+  arm: cycle2_self_rollout_recap_raw_top30
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_raw_top30
+
+actor:
+  group_name: Pi05CoevoCycle2SelfRecapRawTop30Actor
+
+data:
+  world_pilot:
+    advantage_tag: recap_n16_raw_top30_exact_all

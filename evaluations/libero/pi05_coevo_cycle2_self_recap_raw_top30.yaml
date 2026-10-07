@@ -1,0 +1,12 @@
+defaults:
+  - pi05_coevo_cycle2_self_recap_30s6f
+  - _self_
+
+experiment:
+  arm: cycle2_self_rollout_recap_raw_top30
+  output_root: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_raw_top30_eval/self/seed_${runner.eval_seed}
+
+runner:
+  ckpt_path: ${oc.env:REPO_PATH}/results/pi05_coevo_cycle2_self_recap_raw_top30/cycle2_self_rollout_recap_raw_top30/seed_42/pi05_coeva_libero10_cycle2_self_rollout_recap_raw_top30_seed_42/checkpoints/global_step_5340/actor/model_state_dict/full_weights.pt
+  logger:
+    experiment_name: pi05_coevo_cycle2_self_recap_raw_top30_seed_${runner.eval_seed}
