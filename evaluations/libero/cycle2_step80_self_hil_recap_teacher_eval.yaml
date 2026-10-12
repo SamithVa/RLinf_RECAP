@@ -1,0 +1,41 @@
+# Evaluate the completed mixed-rollout RECAP teacher against the seed-42 student baseline.
+defaults:
+  - pi05_coeva_libero10_self_recap_exact
+  - _self_
+
+cluster:
+  component_placement:
+    env: 0-7
+    rollout: 0-7
+
+experiment:
+  arm: cycle2_step80_self_hil_recap_teacher_5340
+  output_root: ${oc.env:REPO_PATH}/results/cycle2_step80_self_hil_recap_teacher_5340_eval/seed_42_8gpu_20261011
+
+runner:
+  eval_seed: 42
+  expected_num_trajectories: 500
+  ckpt_path: ${oc.env:REPO_PATH}/checkpoints/cycle2_step80_self_hil_recap_teacher_5340/full_weights.pt
+  logger:
+    experiment_name: cycle2_step80_self_hil_recap_teacher_5340_eval_seed42
+
+env:
+  group_name: Cycle2SelfHilRecapTeacherEvalEnv
+  eval:
+    total_num_envs: 64
+    max_episode_steps: 512
+    max_steps_per_rollout_epoch: 4608
+    video_cfg:
+      save_video: true
+      info_on_video: true
+      video_base_dir: ${experiment.output_root}/video
+
+rollout:
+  group_name: Cycle2SelfHilRecapTeacherEvalRollout
+  model:
+    model_path: ${oc.env:REPO_PATH}/checkpoints/cycle2_step80_self_hil_recap_teacher_5340
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/checkpoints/cycle2_step80_self_hil_recap_teacher_5340/physical-intelligence/libero/norm_stats.json
+  online_world_pilot:
+    startup_timeout_seconds: 600
+    request_timeout_seconds: 600

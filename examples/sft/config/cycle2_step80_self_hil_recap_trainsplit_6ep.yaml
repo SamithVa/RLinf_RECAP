@@ -1,0 +1,26 @@
+# Epoch sweep with a real held-out set: same recipe as cycle2_step80_self_hil_recap,
+# but trained only on the 401-episode train split (114883 frames),
+# so the 99 validation episodes / starting states stay unseen. One epoch is
+# 1795 steps at global batch 64 (8 GPUs x micro batch 8, drop_last);
+# a checkpoint is saved every epoch up to 6 epochs. LR is constant after warmup.
+defaults:
+  - cycle2_step80_self_hil_recap
+  - _self_
+
+runner:
+  max_steps: 10770
+  save_interval: 1795
+
+experiment:
+  arm: cycle2_step80_self_hil_recap_trainsplit_teacher
+  output_root: ${oc.env:REPO_PATH}/results/cycle2_step80_self_hil_recap_trainsplit_6ep_20261011
+
+actor:
+  group_name: Cycle2Step80SelfHilRecapTrainSplitActor
+
+data:
+  world_pilot:
+    selection_manifest: ${oc.env:REPO_PATH}/datasets/derived/cycle2_step80_self_hil_recap_20261011/splits/train.json
+    selection_manifest_key: cosmos_policy
+    expected_episode_count: 401
+    expected_frame_count: 114883

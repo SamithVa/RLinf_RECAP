@@ -1,0 +1,17 @@
+# Opt-in throughput settings for 500-episode LIBERO evals; add after the base
+# config in defaults. Eval runtime is set by max_steps_per_rollout_epoch, not by
+# when episodes finish, so more envs only help with a matching shorter budget:
+# 128 envs -> ceil(500/128)=4 episodes per env, +1 margin -> 5*512 = 2560 steps.
+# pipeline_stage_num: 2 runs the policy on half the envs while the other half
+# steps. Episode-to-worker assignment differs from 1-stage/64-env runs, so
+# compare runs that use the same settings.
+# Measured 2026-10-11 (teacher_5340, b2 GPUs 4-7, 500 episodes): 52.7 min vs
+# 58.8 min with the defaults, success 75.8% vs 74.4%. About 16 min after the
+# last episode is spent with GPUs idle (likely end-of-rollout video encoding),
+# so set env.eval.video_cfg.save_video=false when videos are not needed.
+rollout:
+  pipeline_stage_num: 2
+env:
+  eval:
+    total_num_envs: 128
+    max_steps_per_rollout_epoch: 2560

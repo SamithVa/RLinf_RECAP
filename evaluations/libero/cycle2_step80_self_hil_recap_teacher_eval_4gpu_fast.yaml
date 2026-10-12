@@ -1,0 +1,9 @@
+# 4-GPU teacher eval with eval_throughput settings, to compare wall time and
+# success rate against cycle2_step80_self_hil_recap_teacher_eval_4gpu.
+defaults:
+  - cycle2_step80_self_hil_recap_teacher_eval_4gpu
+  - eval_throughput
+  - _self_
+
+experiment:
+  output_root: ${oc.env:REPO_PATH}/results/cycle2_step80_self_hil_recap_teacher_5340_eval/seed_42_4gpu_b2_fast_20261011

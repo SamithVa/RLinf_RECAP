@@ -29,3 +29,9 @@ results/
 checkpoints/
 rollout_videos/
 rollout_first_frames/
+# Local toolchain, caches and runtime state
+.assets/
+.cache/
+.runtime/
+.tools/
+cosmos-policy

@@ -1,0 +1,51 @@
+defaults:
+  - pi05_coeva_libero10_recap_source_matched_base
+  - _self_
+
+# Cycle-2 step-80 student -> future-latent/value-conditioned RECAP teacher.
+# Completed collection: 313 student-only + 187 intervention episodes.
+# Cosmos signed gripper actions are converted to OpenPI targets by the loader.
+# Raw-progress top-30% labels plus positive expert intervention frames.
+cluster:
+  component_placement:
+    actor: 0-7
+
+runner:
+  max_steps: 5340
+  save_interval: 1000
+
+experiment:
+  arm: cycle2_step80_self_hil_recap_teacher
+  output_root: ${oc.env:REPO_PATH}/results/cycle2_step80_self_hil_recap_20261011
+
+actor:
+  group_name: Cycle2Step80SelfHilRecapTeacherActor
+  micro_batch_size: 8
+  global_batch_size: 64
+  model:
+    model_path: ${oc.env:REPO_PATH}/checkpoints/coeva_cycle2_acopd_80
+    openpi_data:
+      norm_stats_path: ${oc.env:REPO_PATH}/checkpoints/coeva_cycle2_acopd_80/physical-intelligence/libero/norm_stats.json
+    openpi:
+      train_expert_only: false
+      world_pilot:
+        enabled: true
+        use_latent_steering: true
+        use_value_steering: true
+        use_action_steering: false
+        use_recap_cfg: true
+  fsdp_config:
+    # The World Pilot model already checkpoints expert layers internally.
+    gradient_checkpointing: false
+
+data:
+  world_pilot:
+    selection: all_completed_self_hil_rollouts
+    selection_manifest: null
+    dataset_dir: ${oc.env:REPO_PATH}/datasets/derived/cycle2_step80_self_hil_recap_20261011/source
+    expected_episode_count: 500
+    expected_frame_count: 144082
+    paired_cache_dir: ${oc.env:REPO_PATH}/datasets/derived/cycle2_step80_self_hil_recap_20261011/cosmos_cache
+    advantage_dir: ${oc.env:REPO_PATH}/datasets/derived/cycle2_step80_self_hil_recap_20261011/advantages
+    advantage_tag: recap_n16_raw_top30_iv_exact_all
+    action_representation: cosmos_signed_minus1_plus1

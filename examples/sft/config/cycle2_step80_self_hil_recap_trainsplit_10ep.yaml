@@ -1,0 +1,13 @@
+# Continue cycle2_step80_self_hil_recap_trainsplit_6ep from step 10770 (6 epochs) to
+# 10 epochs. LR is constant after warmup, so this matches one uninterrupted 10-epoch run.
+defaults:
+  - cycle2_step80_self_hil_recap_trainsplit_6ep
+  - _self_
+
+runner:
+  max_steps: 17950
+  save_interval: 1795
+  resume_dir: ${oc.env:REPO_PATH}/results/cycle2_step80_self_hil_recap_trainsplit_6ep_20261011/cycle2_step80_self_hil_recap_trainsplit_teacher/seed_42/pi05_coeva_libero10_cycle2_step80_self_hil_recap_trainsplit_teacher_seed_42/checkpoints/global_step_10770
+
+experiment:
+  output_root: ${oc.env:REPO_PATH}/results/cycle2_step80_self_hil_recap_trainsplit_10ep_20261012

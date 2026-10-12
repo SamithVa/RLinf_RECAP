@@ -1,0 +1,20 @@
+# Data-scaling check: same recipe as cycle2_step80_self_hil_recap_trainsplit_6ep but on
+# 20 episodes/task (200 episodes, 56469 frames) sampled from the train split. Trained for
+# the same 10770 steps with checkpoints at the same steps as the epoch sweep, so each
+# checkpoint is compared with the full train split at matched updates (~2x the epochs).
+defaults:
+  - cycle2_step80_self_hil_recap_trainsplit_6ep
+  - _self_
+
+experiment:
+  arm: cycle2_step80_self_hil_recap_half20_teacher
+  output_root: ${oc.env:REPO_PATH}/results/cycle2_step80_self_hil_recap_half20_20261012
+
+actor:
+  group_name: Cycle2Step80SelfHilRecapHalf20Actor
+
+data:
+  world_pilot:
+    selection_manifest: ${oc.env:REPO_PATH}/datasets/derived/cycle2_step80_self_hil_recap_20261011/splits/train_half20.json
+    expected_episode_count: 200
+    expected_frame_count: 56469

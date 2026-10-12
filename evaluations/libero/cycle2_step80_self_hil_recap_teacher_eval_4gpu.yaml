@@ -1,0 +1,13 @@
+# 4-GPU variant of cycle2_step80_self_hil_recap_teacher_eval (run on b2 GPUs 4-7; RLinf placement uses physical GPU ids).
+# Same model, seed and 500 episodes; only placement and output_root differ.
+defaults:
+  - cycle2_step80_self_hil_recap_teacher_eval
+  - _self_
+
+cluster:
+  component_placement:
+    env: 4-7
+    rollout: 4-7
+
+experiment:
+  output_root: ${oc.env:REPO_PATH}/results/cycle2_step80_self_hil_recap_teacher_5340_eval/seed_42_4gpu_b2_20261011
