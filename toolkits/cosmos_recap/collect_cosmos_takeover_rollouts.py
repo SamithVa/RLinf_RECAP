@@ -18,12 +18,27 @@
 This is an automated stand-in for the human interventions of pi*0.6 RECAP.
 The student (pi0.5) acts by default. Before every action chunk the frozen
 Cosmos-Policy model is queried once per active environment; it returns a value
-(task progress in ``[0, 1]``) and its own 16-step action chunk. When the value
+(estimated task progress in ``[0, 1]``) and its own 16-step action chunk. When the value
 drops ``--drop-delta`` below the best value of the current student segment for
 ``--confirm`` consecutive chunks, Cosmos-Policy takes over. By default it keeps
 control until the episode ends; ``--handback recover`` instead returns control
 once the value recovers to the pre-drop peak (after at least
 ``--min-takeover`` chunks) or after ``--max-takeover`` chunks.
+
+Use ``--rewind-before-peak-chunks N`` to restore N scored student checkpoints
+before the peak (clamped to the earliest checkpoint).
+With ``--rewind-on-takeover peak``, a confirmed drop restores the latest
+highest-value student checkpoint before Cosmos takes control. Cosmos actions
+are recomputed from the restored observation using that checkpoint's sampling
+seed. Discarded student frames are removed from the final training trajectory;
+the trigger, restored step, and discarded-step count remain in takeover events.
+With ``--failure-rewind-chunks 0 2 4 8 12 16``, failed episodes retry
+Cosmos from successively earlier checkpoints relative to the original student
+value peak, including failures where the value trigger never fired. Duplicate
+restore points are skipped; each task/trial still writes one final episode.
+Failure retries retain audit events and use the saved checkpoint sampling seed.
+Rewinding is a simulator recovery experiment and gives the controller extra
+attempts; report it separately from evaluations without state restoration.
 
 Episodes are written in the materialized Cosmos rollout HDF5 format used by the
 RECAP cache/advantage pipeline, plus per-frame ``intervention``,
@@ -84,6 +99,25 @@ def parse_args() -> argparse.Namespace:
         default="never",
         help="never: Cosmos-Policy keeps control until the episode ends",
     )
+    parser.add_argument(
+        "--rewind-on-takeover",
+        choices=("none", "peak"),
+        default="none",
+        help="Restore the latest highest-value student checkpoint before takeover",
+    )
+    parser.add_argument(
+        "--rewind-before-peak-chunks",
+        type=int,
+        default=0,
+        help="Restore this many scored student checkpoints before the value peak",
+    )
+    parser.add_argument(
+        "--failure-rewind-chunks",
+        type=int,
+        nargs="+",
+        default=[],
+        help="On failed completion, retry Cosmos this many chunks before the original student value peak",
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--base-config", type=Path, default=DEFAULT_BASE_CONFIG)
     parser.add_argument("--student-path", type=Path, default=None)
@@ -114,7 +148,17 @@ def parse_args() -> argparse.Namespace:
         default=0.0,
         help="Seconds to sleep per env step so a human can follow the live view",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.rewind_before_peak_chunks < 0:
+        parser.error("--rewind-before-peak-chunks must be nonnegative")
+    if args.failure_rewind_chunks:
+        if args.mode != "takeover" or args.handback != "never":
+            parser.error("failure recovery requires --mode takeover --handback never")
+        if any(offset < 0 for offset in args.failure_rewind_chunks):
+            parser.error("--failure-rewind-chunks must be nonnegative")
+        if args.failure_rewind_chunks != sorted(set(args.failure_rewind_chunks)):
+            parser.error("--failure-rewind-chunks must be strictly increasing")
+    return args
 
 
 @dataclass
@@ -136,6 +180,10 @@ class EnvSlot:
     frames: dict[str, list] = field(default_factory=dict)
     queries: list[dict] = field(default_factory=list)
     checkpoints: list[dict] = field(default_factory=list)
+    takeover_events: list[dict] = field(default_factory=list)
+    recovery_checkpoints: list[dict] = field(default_factory=list)
+    recovery_attempts: int = 0
+    pending_restore_seed: int | None = None
 
     def start(self, task_id: int, trial_id: int) -> None:
         self.__init__(task_id=task_id, trial_id=trial_id, active=True)
@@ -264,6 +312,110 @@ def rewind(env, slot: EnvSlot, i: int, target: int) -> None:
     slot.rewinds += 1
 
 
+def rewind_for_takeover(
+    env, slot: EnvSlot, i: int, trigger_value: float, before_peak_chunks: int = 0
+) -> dict:
+    """Restore the latest peak-valued student state and retain trigger evidence.
+
+    Args:
+        env: LIBERO vector environment with saved simulator states.
+        slot: Episode whose controller has just switched to Cosmos.
+        i: Environment index to restore without modifying other environments.
+        trigger_value: Cosmos value at the state that triggered takeover.
+        before_peak_chunks: Number of student checkpoints to move before the peak.
+
+    Returns:
+        Audit event containing the restored checkpoint's Cosmos sampling seed.
+    """
+    if before_peak_chunks < 0:
+        raise ValueError("before_peak_chunks must be nonnegative")
+    candidates = [
+        index
+        for index, checkpoint in enumerate(slot.checkpoints)
+        if "value" in checkpoint and not checkpoint["in_takeover"]
+    ]
+    if not candidates:
+        raise RuntimeError("Takeover rewind requires a scored student checkpoint")
+    if not slot.recovery_checkpoints:
+        slot.recovery_checkpoints = [
+            dict(checkpoint) for checkpoint in slot.checkpoints
+        ]
+    target = max(
+        candidates,
+        key=lambda index: (
+            slot.checkpoints[index]["value"],
+            slot.checkpoints[index]["frames"],
+        ),
+    )
+    target = candidates[max(0, candidates.index(target) - before_peak_chunks)]
+    checkpoint = slot.checkpoints[target]
+    peak = slot.peak
+    event = {
+        "trigger_step": len(slot.frames["action"]),
+        "trigger_value": trigger_value,
+        "peak_value": peak,
+        "restore_step": checkpoint["frames"],
+        "restore_value": checkpoint["value"],
+        "restore_seed": checkpoint["cosmos_seed"],
+        "discarded_steps": len(slot.frames["action"]) - checkpoint["frames"],
+    }
+    rewind(env, slot, i, target)
+    slot.in_takeover = True
+    slot.peak = peak
+    slot.takeover_peak = peak
+    slot.takeover_chunks = 0
+    slot.takeover_events.append(event)
+    return event
+
+
+def recover_failed_episode(env, slot: EnvSlot, i: int, offsets: list[int]) -> bool:
+    """Retry failed completion at successively earlier original student states.
+
+    Each distinct restore point is attempted once. Successful episodes and
+    episodes without a scored student checkpoint are left complete.
+    """
+    if slot.active or slot.success or not offsets:
+        return False
+    bank = slot.recovery_checkpoints or slot.checkpoints
+    candidates = [
+        index
+        for index, checkpoint in enumerate(bank)
+        if "value" in checkpoint and not checkpoint["in_takeover"]
+    ]
+    if not candidates:
+        return False
+    peak_position = max(
+        range(len(candidates)),
+        key=lambda position: (
+            bank[candidates[position]]["value"],
+            bank[candidates[position]]["frames"],
+        ),
+    )
+    previous_step = min(
+        (event["restore_step"] for event in slot.takeover_events),
+        default=len(slot.frames["action"]) + 1,
+    )
+    while slot.recovery_attempts < len(offsets):
+        offset = offsets[slot.recovery_attempts]
+        slot.recovery_attempts += 1
+        checkpoint = bank[candidates[max(0, peak_position - offset)]]
+        if checkpoint["frames"] >= previous_step:
+            continue
+        trigger_value = slot.queries[-1]["value"] if slot.queries else -1.0
+        if slot.takeover_events:
+            slot.takeover_events[-1]["attempt_success"] = False
+            slot.takeover_events[-1]["attempt_frames"] = len(slot.frames["action"])
+        if not slot.in_takeover:
+            slot.num_takeovers += 1
+        slot.checkpoints = [dict(saved) for saved in bank]
+        event = rewind_for_takeover(env, slot, i, trigger_value, offset)
+        event["reason"] = "failed_completion"
+        event["before_peak_chunks"] = offset
+        slot.pending_restore_seed = event["restore_seed"]
+        return True
+    return False
+
+
 def live_frame(obs: dict, i: int) -> np.ndarray:
     """Return the primary and wrist views of one environment side by side."""
 
@@ -318,6 +470,10 @@ def write_episode(slot: EnvSlot, path: Path, task_description: str, args) -> Non
                 "min_takeover": args.min_takeover,
                 "max_takeover": args.max_takeover,
                 "handback": args.handback,
+                "rewind_on_takeover": args.rewind_on_takeover,
+                "rewind_before_peak_chunks": args.rewind_before_peak_chunks,
+                "takeover_events_json": json.dumps(slot.takeover_events),
+                "failure_rewind_chunks_json": json.dumps(args.failure_rewind_chunks),
             }
         )
         target.create_dataset("actions", data=np.stack(frames["action"]))
@@ -438,6 +594,7 @@ def main() -> None:
         live.serve(args.serve_host, args.serve_port)
         print(f"live view: http://{args.serve_host}:{args.serve_port}/", flush=True)
     summary, rendered, query_index = [], 0, 0
+    cosmos_query_samples = 0
     started = time.time()
 
     while jobs:
@@ -508,6 +665,9 @@ def main() -> None:
             request = prepare_online_cosmos_batch(
                 sub, base_seed=args.seed, worker_rank=0, query_index=query_index
             )
+            for j, i in enumerate(active):
+                if slots[i].pending_restore_seed is not None:
+                    request.seeds[j] = slots[i].pending_restore_seed
             prediction = cosmos.predict_batch(
                 primary_images=request.primary_images,
                 wrist_images=request.wrist_images,
@@ -516,7 +676,15 @@ def main() -> None:
                 seeds=request.seeds,
                 include_future_visual_latent=False,
             )
+            cosmos_query_samples += len(active)
             values = np.asarray(prediction["values"], dtype=np.float32)
+            for j, i in enumerate(active):
+                checkpoint = slots[i].checkpoints[-1]
+                checkpoint["value"] = float(values[j])
+                checkpoint["cosmos_seed"] = int(request.seeds[j])
+                if slots[i].pending_restore_seed is not None:
+                    slots[i].takeover_events[-1]["recomputed_value"] = float(values[j])
+                    slots[i].pending_restore_seed = None
             cosmos_actions = cosmos_env_actions(
                 np.asarray(prediction["actions"], dtype=np.float32), stats
             )
@@ -541,7 +709,60 @@ def main() -> None:
             use_cosmos = np.zeros(args.num_envs, dtype=bool)
             for j, i in enumerate(active):
                 slot = slots[i]
+                was_in_takeover = slot.in_takeover
                 use_cosmos[i] = slot.decide(float(values[j]), args)
+                if (
+                    args.mode == "takeover"
+                    and args.rewind_on_takeover == "peak"
+                    and use_cosmos[i]
+                    and not was_in_takeover
+                ):
+                    event = rewind_for_takeover(
+                        env,
+                        slot,
+                        int(i),
+                        float(values[j]),
+                        args.rewind_before_peak_chunks,
+                    )
+                    # The actions predicted at the damaged state are stale.
+                    # Query Cosmos again using the restored observation/seed.
+                    obs = env._wrap_obs(env.current_raw_obs)
+                    restored = prepare_online_cosmos_batch(
+                        slice_obs(obs, np.asarray([i])),
+                        base_seed=args.seed,
+                        worker_rank=0,
+                        query_index=query_index,
+                    )
+                    recovery = cosmos.predict_batch(
+                        primary_images=restored.primary_images,
+                        wrist_images=restored.wrist_images,
+                        proprios=restored.proprios,
+                        task_descriptions=restored.task_descriptions,
+                        seeds=np.asarray([event["restore_seed"]], dtype=np.int64),
+                        include_future_visual_latent=False,
+                    )
+                    cosmos_query_samples += 1
+                    values[j] = float(recovery["values"][0])
+                    cosmos_actions[j] = cosmos_env_actions(
+                        np.asarray(recovery["actions"], dtype=np.float32), stats
+                    )[0]
+                    event["recomputed_value"] = float(values[j])
+                    slot.checkpoints.append(
+                        {
+                            "sim": env.env.get_sim_state()[i],
+                            "frames": len(slot.frames["action"]),
+                            "queries": len(slot.queries),
+                            "in_takeover": True,
+                            "peak": slot.peak,
+                            "value": float(values[j]),
+                            "cosmos_seed": event["restore_seed"],
+                        }
+                    )
+                    if live is not None:
+                        live.rewind(int(i), len(slot.queries))
+                        live.step(
+                            int(i), live_frame(obs, i), len(slot.frames["action"])
+                        )
                 if live is not None:
                     live.chunk(int(i), float(values[j]), bool(use_cosmos[i]))
                 chunk[i] = cosmos_actions[j] if use_cosmos[i] else student_actions[j]
@@ -584,6 +805,24 @@ def main() -> None:
                         slot.active = False
                         if live is not None:
                             live.finish(int(i), slot.success)
+            recovered = False
+            for i in ids:
+                slot = slots[i]
+                if recover_failed_episode(
+                    env, slot, int(i), args.failure_rewind_chunks
+                ):
+                    recovered = True
+                    event = slot.takeover_events[-1]
+                    print(
+                        f"task {slot.task_id} trial {slot.trial_id}: recovery "
+                        f"restore_step={event['restore_step']} "
+                        f"discarded_steps={event['discarded_steps']}",
+                        flush=True,
+                    )
+                    if live is not None:
+                        live.rewind(int(i), len(slot.queries))
+            if recovered:
+                obs = env._wrap_obs(env.current_raw_obs)
             query_index += 1
 
         for i in ids:
@@ -594,6 +833,9 @@ def main() -> None:
                 f"--task={slot.task_id}--ep={slot.task_id * 1000 + slot.trial_id}"
                 f"--success={slot.success}--regen_demo.hdf5"
             )
+            if slot.takeover_events:
+                slot.takeover_events[-1]["attempt_success"] = slot.success
+                slot.takeover_events[-1]["attempt_frames"] = len(slot.frames["action"])
             write_episode(slot, output / "episodes" / name, description, args)
             row = {
                 "task_id": slot.task_id,
@@ -605,6 +847,7 @@ def main() -> None:
                 "rewinds": slot.rewinds,
                 "intervention_frames": int(np.sum(slot.frames["intervention"])),
                 "queries": slot.queries,
+                "takeover_events": slot.takeover_events,
                 "file": name,
             }
             summary.append(row)
@@ -624,6 +867,15 @@ def main() -> None:
     env.close()
     totals = {
         "mode": args.mode,
+        "rewind_on_takeover": args.rewind_on_takeover,
+        "rewind_before_peak_chunks": args.rewind_before_peak_chunks,
+        "failure_rewind_chunks": args.failure_rewind_chunks,
+        "cosmos_query_samples": cosmos_query_samples,
+        "discarded_steps": sum(
+            event["discarded_steps"]
+            for row in summary
+            for event in row["takeover_events"]
+        ),
         "episodes": len(summary),
         "success_rate": float(np.mean([r["success"] for r in summary])),
         "per_task": {

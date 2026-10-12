@@ -43,6 +43,14 @@ def normalize_mujoco_egl_device_id() -> None:
     # index in ``MUJOCO_EGL_DEVICE_ID``.  Passing the physical index to
     # robosuite then fails with "must be between 0 and 0".
     if len(visible_devices) == 1:
+        # Some hosts enumerate every physical GPU through EGL regardless of
+        # CUDA_VISIBLE_DEVICES, so local index 0 would render on physical
+        # GPU 0. Opt in to keeping the scheduler-provided physical ID there.
+        if (
+            os.environ.get("RLINF_EGL_PHYSICAL_DEVICE_ID") == "1"
+            and os.environ.get("MUJOCO_EGL_DEVICE_ID") == visible_devices[0]
+        ):
+            return
         os.environ["MUJOCO_EGL_DEVICE_ID"] = "0"
         return
 
