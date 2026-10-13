@@ -1,464 +1,495 @@
-<div align="center">
-  <img src="https://github.com/RLinf/misc/raw/main/pic/logo_white.svg" alt="RLinf-logo" width="600"/>
-</div>
+# RECAP for π0.5 on LIBERO-10 with Cosmos-Policy
 
-<div align="center">
-<a href="https://arxiv.org/abs/2509.15965"><img src="https://img.shields.io/badge/arXiv-Paper-red?logo=arxiv"></a>
-<a href="https://huggingface.co/RLinf"><img src="https://img.shields.io/badge/HuggingFace-yellow?logo=huggingface&logoColor=white" alt="Hugging Face"></a>
-<a href="https://rlinf.readthedocs.io/en/latest/"><img src="https://img.shields.io/badge/Documentation-Purple?color=8A2BE2&logo=readthedocs"></a>
-<a href="https://rlinf.readthedocs.io/zh-cn/latest/"><img src="https://img.shields.io/badge/中文文档-red?logo=readthedocs"></a>
-<a href="https://deepwiki.com/RLinf/RLinf"><img src="https://img.shields.io/badge/Ask%20DeepWiki-1DA1F2?logo=databricks&logoColor=white&color=00ADEF" alt="Ask DeepWiki"></a>
-<a href="https://github.com/RLinf/misc/blob/main/pic/wechat.jpg?raw=true"><img src="https://img.shields.io/badge/微信-green?logo=wechat&amp"></a>
-</div>
+This branch (`RECAP`) reproduces our best π0.5 RECAP teacher on LIBERO-10:
+**82.9% success** (mean of 3 evaluation seeds, 500 episodes each), up from
+**65.7%** for the student it was trained from. Cosmos is not needed at test
+time.
 
-<div align="center">
+The recipe has four stages, each with a script in this repo:
 
-[![English](https://img.shields.io/badge/lang-English-blue.svg)](README.md)
-[![简体中文](https://img.shields.io/badge/语言-简体中文-red.svg)](README.zh-CN.md)
-
-</div>
-
-<h1 align="center">
-  <sub>RLinf: Reinforcement Learning Infrastructure for Embodied and Agentic AI</sub>
-</h1>
-
-RLinf is a flexible and scalable open-source RL infrastructure designed for Embodied and Agentic AI. The 'inf' in RLinf stands for `Infrastructure`, highlighting its role as a robust backbone for next-generation training. It also stands for `Infinite`, symbolizing the system’s support for open-ended learning, continuous generalization, and limitless possibilities in intelligence development.
-
-<div align="center">
-  <img src="https://github.com/RLinf/misc/raw/main/pic/overview.svg" alt="RLinf-overview"/>
-</div>
-
-
-## What's NEW!
-- [2026/07] 🔥 RLinf reimplements π₀ and π₀.₅ in PyTorch with numerical behavior aligned with the JAX reference implementations. Doc: [PyTorch OpenPI](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_openpi_pytorch.html).
-- [2026/07] 🔥 RLinf supports OPD for online policy distillation of OpenVLA-OFT on LIBERO. Doc: [OPD](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/opd.html).
-- [2026/07] 🎉 RLinf v0.3 is released with major upgrades in the real-world RL full pipeline (data collection → SFT → RL → deployment), more simulators and SOTA models, and system-level optimizations. Release notes: [RLinf v0.3](https://rlinf.readthedocs.io/en/latest/rst_source/resources/release_v0.3.html).
-- [2026/07] 🔥 RLinf supports RLT for online RL fine-tuning of VLA policies. Doc: [RLT](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/rlt.html).
-- [2026/06] 🔥 RLinf supports STEAM for offline advantage estimation and policy optimization. Doc: [STEAM](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/steam.html).
-- [2026/06] 🔥 RLinf supports reinforcement learning fine-tuning for [GR00T-N1.7](https://github.com/NVIDIA/Isaac-GR00T). Doc: [RL on GR00T-N1.7](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/gr00t.html).
-- [2026/06] 🔥 RLinf supports reinforcement learning fine-tuning with the Polaris simulator. Doc: [RL on Polaris](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/polaris.html).
-- [2026/06] 🔥 RLinf supports reinforcement learning fine-tuning for [GR00T-N1.6](https://github.com/NVIDIA/Isaac-GR00T). Doc: [RL on GR00T-N1.6](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/gr00t.html).
-- [2026/06] 🔥 RLinf supports reinforcement learning fine-tuning for Genesis. Doc: [RL on Genesis](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/genesis.html).
-- [2026/05] 🔥 RLinf achieves **25×** end-to-end speedup for the BEHAVIOR simulator through system-level optimizations (slimming, on-demand observation, hybrid pipeline parallelism), reducing rollout latency from 1028.7 ms/step to 41.2 ms/step. Blog: [BEHAVIOR System Optimization](https://rlinf.readthedocs.io/en/latest/rst_source/resources/blog/behavior_system_optimization.html)
-- [2026/05] 🔥 RLinf supports reinforcement learning fine-tuning for ABot-M0. Doc: [RL on ABot-M0 Model](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/abot_m0.html).
-- [2026/05] 🔥 RLinf supports RL training and SFT with Megatron-Bridge actor beckend. Doc: [Megatron-Bridge](https://rlinf.readthedocs.io/en/latest/rst_source/extending/mbridge.html).
-- [2026/05] 🔥 RLinf supports AgentLightning for single-agent RL training. Doc: [AgentLightning Calc-X](https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/agentlightning_calc_x.html).
-- [2026/05] 🔥 RLinf supports DreamZero SFT with a refactored training pipeline, achieving nearly **4×** throughput improvement over the official baseline and better convergence. Doc: [DreamZero](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_dreamzero.html)
-- [2026/05] 🔥 RLinf supports GimArm. Doc: [GimArm](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/gim_arm.html)
-- [2026/05] 🔥 RLinf supports real-world reinforcement learning with a dexterous hand. Doc: [Franka + Dexterous Hand](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka_dexhand.html)
-- [2026/05] 🔥 RLinf supports DM0. In particular, RLinf and Dexbotic enable Lego-style SFT-RL integration. Link: [Dexbotic project link](https://github.com/dexmal/dexbotic/blob/main/docs/RLinfAsRLBackend.md)
-- [2026/04] 🔥 RLinf supports Dexmal DOS-W1 for real-world reinforcement learning. Doc: [Real-World RL on Dexmal DOS-W1](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/dosw1.html).
-- [2026/04] 🔥 RLinf supports RECAP (RL with Experience and Corrections via Advantage-conditioned Policies) for offline advantage-based policy optimization. Doc: [RECAP](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/recap.html).
-- [2026/04] 🔥 RLinf now supports offline IQL training on D4RL benchmarks. Doc: [IQL on D4RL](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/iql_d4rl.html), paper: [Offline Reinforcement Learning with Implicit Q-Learning](https://arxiv.org/abs/2110.06169).
-- [2026/04] 🔥 RLinf supports EmbodiChain as an embodied environment for RL, with a reference MLP + PPO CartPole recipe. Doc: [EmbodiChain](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/embodichain.html).
-- [2026/04] 🔥 RLinf supports reinforcement learning fine-tuning for [RoboVerse](https://github.com/RoboVerseOrg/RoboVerse). Doc: [RL on RoboVerse](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/roboverse.html).
-- [2026/04] 🔥 RLinf supports reinforcement learning fine-tuning for [StarVLA](https://github.com/starVLA/starVLA). Doc: [StarVLA](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/starvla.html).
-- [2026/04] 🔥 RLinf now supports HG-DAgger (Human-Gated DAgger) for real-world online training. Doc: [HG-DAgger for Real-World Franka](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/hg-dagger.html).
-- [2026/03] 🔥 RLinf now supports Stereolabs ZED cameras and Robotiq 2F-85 / 2F-140 grippers for Franka real-world RL. Doc: [Franka with ZED & Robotiq](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka_zed_robotiq.html).
-
-<details>
-<summary><b>More updates</b></summary>
-
-- [2026/03] 🎉 RLinf v0.2 is released with major upgrades in Real-World RL and Multi-Agent RL. Release notes: [RLinf v0.2](https://rlinf.readthedocs.io/en/latest/rst_source/resources/release.html).
-- [2026/03] 🔥 RLinf supports reinforcement learning fine-tuning for LIBERO-Pro & LIBERO-Plus. Doc: [LIBERO-Pro & LIBERO-Plus](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/libero.html#liberopro-plus-benchmark).
-- [2026/03] 🔥 RLinf supports DAgger for embodied policies. Doc: [DAgger for Embodied Policies](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/dagger.html).
-- [2026/03] 🔥 RLinf now supports evaluating and fine-tuning LingBot-VLA within the RoboTwin environment! Doc: [LingBot-VLA](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/lingbotvla.html).
-- [2026/03] 🔥 RLinf supports [FUSCO](https://github.com/infinigence/FUSCO) to accelerate the MoE All-to-All communication used in Megatron. Doc: [FUSCO](https://rlinf.readthedocs.io/en/latest/rst_source/examples/system/fusco.html), paper: [FUSCO: High-Performance Distributed Data Shuffling via Transformation-Communication Fusion](https://arxiv.org/pdf/2512.22036).
-- [2026/03] 🔥 RLinf supports reinforcement learning on multiagents. Website: [WideSeek-R1](https://wideseek-r1.github.io), quickstart: [QuickStart](https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/wideseek_r1/index.html), paper: [WideSeek-R1: Exploring Width Scaling for Broad Information Seeking via Multi-Agent Reinforcement Learning](https://arxiv.org/abs/2602.04634), data: [Training Data](https://huggingface.co/datasets/RLinf/WideSeek-R1-train-data) and [Corpus](https://huggingface.co/datasets/RLinf/WideSeek-R1-Corpus).
-- [2026/03] 🔥 RLinf supports real-world RL with [XSquare](https://x2robot.com) Turtle2 dual-arm robot. Doc: [RL on XSquare Turtle2 in the RealWorld](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/xsquare_turtle2.html).
-
-- [2026/02] 🔥 RLinf supports supervised fine-tuning of Vision-Language Models. Doc: [VLM SFT](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_vlm.html).
-- [2026/02] 🔥 RLinf supports [DSRL (Diffusion Steering via Reinforcement Learning)](https://arxiv.org/abs/2506.15799) for Pi0, which steers a pre-trained diffusion policy by training a lightweight SAC agent in the latent noise space. Doc: [DSRL for Pi0](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/dsrl.html).
-- [2026/02] 🔥 RLinf supports agentic reinforcement learning on [rStar2](https://github.com/volcengine/verl/pull/3397). Doc: [rStar2](https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/rstar2.html).
-- [2026/02] 🔥 RLinf supports sim-real co-training for π₀ and π₀.₅. Doc: [Sim-Real Co-Training](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/co_training.html).
-- [2026/02] 🔥 RLinf officially supports world-model-based reinforcement learning fine-tuning for VLA. Doc: [WoVR](https://rlinf.readthedocs.io/en/latest/rst_source/resources/publications/wovr.html), paper: [WoVR: World Models as Reliable Simulators for Post-Training VLA Policies with RL](https://arxiv.org/abs/2602.13977).
-- [2026/02] 🔥 RLinf supports reinforcement learning fine-tuning for VLA based on [Wan World Model](https://github.com/RLinf/diffsynth-studio). Doc: [RL on Wan World Model](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/wan.html).
-- [2026/02] 🔥 RLinf is now available on [PyPI](https://pypi.org/project/rlinf/) for installation via pip as a library. Doc: [Installation as a Library](https://rlinf.readthedocs.io/en/latest/rst_source/start/installation.html#install-as-library).
-- [2026/02] 🔥 The Technical Report of our realworld online learning system [RLinf-USER: A Unified and Extensible System for Real-World Online Policy Learning in Embodied AI](https://arxiv.org/abs/2602.07837) is released. Doc: [RLinf-USER](https://rlinf.readthedocs.io/en/latest/rst_source/resources/publications/rlinf_user.html).
-- [2026/02] 🔥 RLinf supports reinforcement learning fine-tuning for [Dexbotic](https://github.com/dexmal/dexbotic). Doc: [RL on Dexbotic Model](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/dexbotic.html).
-- [2026/02] 🔥 RLinf supports reinforcement learning with [GSEnv](https://github.com/chenkang455/ManiSkill-GS) for Real2Sim2Real. Doc: [RL with GSEnv](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/gsenv.html).
-- [2026/01] 🔥 RLinf supports reinforcement learning fine-tuning for [OpenSora World Model](https://github.com/hpcaitech/Open-Sora). Doc: [RL on OpenSora World Model](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/opensora.html).
-- [2026/01] 🔥 RLinf supports reinforcement learning fine-tuning for [RoboTwin](https://github.com/robotwin-Platform/RoboTwin). Doc: [RL on RoboTwin](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/robotwin.html).
-- [2026/01] 🔥 RLinf supports SAC training for flow matching policy. Doc: [SAC-Flow](https://rlinf.readthedocs.io/zh-cn/latest/rst_source/examples/embodied/sac_flow.html), paper: [SAC Flow: Sample-Efficient Reinforcement Learning of Flow-Based Policies via Velocity-Reparameterized Sequential Modeling](https://arxiv.org/abs/2509.25756).
-- [2025/12] 🔥 RLinf supports agentic reinforcement learning on [Search-R1](https://github.com/PeterGriffinJin/Search-R1). Doc: [Search-R1](https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/searchr1.html).
-- [2025/12] 🔥 RLinf v0.2-pre is open-sourced. We support real-world RL with Franka. Doc: [RL on Franka in the RealWorld](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka.html).
-- [2025/12] 🔥 RLinf supports reinforcement learning fine-tuning for [RoboCasa](https://github.com/robocasa/robocasa). Doc: [RL on Robocasa](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/robocasa.html).
-- [2025/12] 🎉 RLinf official release of [v0.1](https://github.com/RLinf/RLinf/releases/tag/v0.1).
-- [2025/11] 🔥 RLinf supports reinforcement learning fine-tuning for [CALVIN](https://github.com/mees/calvin). Doc: [RL on CALVIN](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/calvin.html).
-- [2025/11] 🔥 RLinf supports reinforcement learning fine-tuning for [IsaacLab](https://github.com/isaac-sim/IsaacLab). Doc: [RL on IsaacLab](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/isaaclab.html). 
-- [2025/11] 🔥 RLinf supports reinforcement learning fine-tuning for [GR00T-N1.5](https://github.com/NVIDIA/Isaac-GR00T). Doc: [RL on GR00T-N1.5](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/gr00t.html).
-- [2025/11] 🔥 RLinf supports reinforcement learning fine-tuning for [Metaworld](https://github.com/Farama-Foundation/Metaworld). Doc: [RL on Metaworld](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/metaworld.html).
-- [2025/11] 🔥 RLinf supports reinforcement learning fine-tuning for [Behavior 1k](https://github.com/StanfordVL/BEHAVIOR-1K). Doc: [RL on Behavior 1k](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/behavior.html).
-- [2025/11] Add lora support to π₀ and π₀.₅.
-- [2025/10] 🔥 RLinf supports reinforcement learning fine-tuning for π₀ and π₀.₅! Doc: [RL on π₀ and π₀.₅ Models](https://rlinf.readthedocs.io/en/latest/rst_source/resources/publications/pi_rl.html), paper: [RL fine-tuning for π₀ and π₀.₅ technical report](https://arxiv.org/abs/2510.25889). The report on πRL by [Machine Heart](https://mp.weixin.qq.com/s/dFlpmqmE0qfhOQmGG25X9g) and [RoboTech](https://mp.weixin.qq.com/s/S51P-Y1UYXzumnZzon2N1g) are also released.
-- [2025/10] 🔥 RLinf now officially supports online reinforcement learning! Doc: [coding_online_rl](https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/coding_online_rl.html), and the report [The first open-source agent online RL framework RLinf-Online](https://mp.weixin.qq.com/s/jmohmDokuWLhQHFueSHZIQ) is also published.
-- [2025/10] 🔥 The RLinf algorithm technical report is officially released. Doc: [RLinf-VLA](https://rlinf.readthedocs.io/en/latest/rst_source/resources/publications/rlinf_vla.html), paper: [RLinf-VLA: A Unified and Efficient Framework for VLA+RL Training](https://arxiv.org/abs/2510.06710).
-- [2025/09] 🔥 Our paper [RLinf: Flexible and Efficient Large-scale Reinforcement Learning via Macro-to-Micro Flow Transformation](https://arxiv.org/abs/2509.15965) is officially released. Doc: [RLinf](https://rlinf.readthedocs.io/en/latest/rst_source/resources/publications/rlinf_system.html), and the [Machine Heart report on RLinf](https://mp.weixin.qq.com/s/Xtv4gDu3lhDDGadLrzt6Aw) is also published.
-- [2025/08] RLinf is open-sourced. The formal v0.1 will be released soon.
-
-</details>
-
-## Key Features
-
-RLinf has high flexibility to support diverse RL training workflows (PPO, GRPO, SAC and so on), while hiding the complexity of distributed programming. Users can easily scale RL training to a large number of GPU nodes without modifying code, meeting the increasing demand of computation for RL training.
-
-The high flexibility allows RLinf to explore more efficient scheduling and execution. The hybrid execution mode for embodied RL achieves up to **2.434×** throughput compared to existing frameworks.
-
-Multiple Backend Integrations
-
-- FSDP + HuggingFace/SGLang/vLLM: rapid adaptation to new models and algorithms, ideal for beginners and fast prototyping.
-- Megatron + SGLang/vLLM: optimized for large-scale training, delivering maximum efficiency for expert users with demanding workloads.
-
-## Examples
-
-### Embodied AI
-
-RLinf supports SFT, simulation RL, and real-world RL for World Action Models (WAM) and Vision-Language-Action Models (VLA). The current support list is as follows:
-
-<table style="width: 100%; table-layout: auto; border-collapse: collapse;">
-  <thead align="center" valign="bottom">
-    <tr>
-      <th style="min-width: 120px; text-align: left;">Simulators</th>
-      <th style="min-width: 120px;">Models</th>
-      <th style="min-width: 120px;">Algorithms</th>
-    </tr>
-  </thead>
-  <tbody valign="top">
-    <tr>
-      <td style="text-align: left; padding-left: 8px;">
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/maniskill.html">ManiSkill</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/libero.html">LIBERO</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/libero.html#liberopro-plus-benchmark">LIBERO-Pro & LIBERO-Plus</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/robotwin.html">RoboTwin</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/roboverse.html">RoboVerse</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/behavior.html">BEHAVIOR</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/metaworld.html">MetaWorld</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/isaaclab.html">IsaacLab</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/calvin.html">CALVIN</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/robocasa.html">RoboCasa</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/frankasim.html">Franka-Sim</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/embodichain.html">EmbodiChain</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/genesis.html">Genesis</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/polaris.html">Polaris</a> ✅</li>
-          <li>More...</li>
-        </ul>
-      </td>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li><b>VLA</b></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_openpi.html">π₀ / π₀.₅ (OpenPI-PyTorch)</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_openpi_pytorch.html">π₀ / π₀.₅ (RLinf-PyTorch)</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/maniskill.html">OpenVLA</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/lingbotvla.html">LingBot-VLA</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/libero.html">OpenVLA-OFT</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/abot_m0.html">ABot-M0</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/gr00t.html">GR00T (N1.5, N1.6, N1.7)</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/dexbotic.html">Dexbotic</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/starvla.html">StarVLA</a> ✅</li>
-          </ul>
-          <li><b>VLM</b></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_vlm.html">Qwen2.5-VL</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_vlm.html">Qwen3-VL</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_vlm.html">Qwen3-VL-MoE</a> ✅</li>
-          </ul>
-          <li><b>World Model</b></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/opensora.html">OpenSora</a> ✅</li>
-          </ul>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/wan.html">Wan</a> ✅</li>
-          </ul>
-          <li><b>Custom Models</b></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/mlp.html">MLP-Policy</a> ✅</li>
-            <li>CNN-Policy ✅</li>
-          </ul>
-          <li><b>Reward Model</b></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka_reward_model.html">ResNet</a> ✅</li>
-          </ul>
-          <li><b>World Action Model</b></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_dreamzero.html">DreamZero</a> ✅</li>
-          </ul>       
-        </ul>
-      </td>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li><b>RL Algos</b></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/iql.html">IQL</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/grpo.html">GRPO</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/ppo.html">PPO</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/async_ppo.html">Async PPO</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/dapo.html">DAPO</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/reinforce.html">Reinforce++</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/sac.html">SAC</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/crossq.html">CrossQ</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/reference/algorithms/rlpd.html">RLPD</a> ✅</li>
-            <li><a href="https://arxiv.org/abs/2509.25756">SAC-Flow</a> ✅</li>
-            <li><a href="https://arxiv.org/abs/2506.15799">DSRL</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/recap.html">RECAP (CFG)</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/steam.html">STEAM</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/rlt.html">RLT</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/opd.html">OPD</a> ✅</li>
-          </ul>
-          <li><b>SFT</b></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_openpi.html">Full-parameter SFT</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_openpi.html">LoRA SFT</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/sft_vlm.html">VLM SFT</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/dagger.html">DAgger</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/hg-dagger.html">HG-DAgger</a> ✅</li>
-          </ul>
-        </ul>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-<table style="width: 100%; table-layout: auto; border-collapse: collapse;">
-  <thead align="center" valign="bottom">
-    <tr>
-      <th style="min-width: 120px;">Real-world Robotics</th>
-      <th style="min-width: 120px;">Data Collection</th>
-    </tr>
-  </thead>
-  <tbody valign="top">
-    <tr>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka.html">Franka Arm</a></li>
-          <ul>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka.html">Intel RealSense</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka_zed_robotiq.html">Stereolabs ZED</a> ✅</li>
-            <li>Lumos Camera ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka.html">Franka Hand</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka_dexhand.html">Ruiyan Hand</a> ✅</li>
-            <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka_zed_robotiq.html">Robotiq 2F-85 / 2F-140</a> ✅</li>
-          </ul>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/xsquare_turtle2.html">XSquare Turtle2</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/guides/data_collection.html">Dual-franka</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/dosw1.html">DOS-W1</a> ✅</li>
-          <li><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/gim_arm.html">GimArm</a> ✅</li>
-          <li>More...</li>
-        </ul>
-      </td>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka_gello.html">
-              GELLO
-            </a> ✅
-          </li>
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka.html">
-              SpaceMouse
-            </a> ✅
-          </li>
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka_vr.html">
-              PICO VR
-            </a> ✅
-          </li>          
-        </ul>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-### Agentic AI
-
-<table style="width: 100%; table-layout: auto; border-collapse: collapse;">
-  <thead align="center" valign="bottom">
-    <tr>
-      <th style="min-width: 200px;">Single-Agent</th>
-      <th style="min-width: 200px;">Multi-Agent</th>
-    </tr>
-  </thead>
-  <tbody valign="top">
-    <tr>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/searchr1.html">
-              SearchR1
-            </a> ✅
-          </li>
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/rstar2.html">
-              rStar2
-            </a> ✅
-          </li>
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/agentlightning_calc_x.html">
-              AgentLightning Calc-X
-            </a> ✅
-          </li>
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/coding_online_rl.html">
-              Online Coder
-            </a> ✅
-          </li>
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/reasoning.html">
-              Math Reasoning RL
-            </a> ✅
-          </li>
-        </ul>
-      </td>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li>
-            <a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/agentic/wideseek_r1/index.html">
-              WideSeek-R1
-            </a> ✅
-          </li>
-        </ul>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-
-## Quick Start
-**Installation:** Users can refer to our [installation guide](https://rlinf.readthedocs.io/en/latest/rst_source/start/installation.html) to install RLinf. We recommend users to use our provided docker image (i.e., [Installation Method 1](https://rlinf.readthedocs.io/en/latest/rst_source/start/installation.html#installation-method-1-docker-image)), as the environment and dependencies of embodied RL are complex.
-
-**Run a simple example:** After setting up the environment, users can run a simple example of embodied RL with ManiSkill3 simulator following [this document](https://rlinf.readthedocs.io/en/latest/rst_source/start/vla.html).
-
-**SOTA RL Training Reproduction:** RLinf provides end-to-end recipes that reproduce or match **state-of-the-art (SOTA) RL results** out of the box—users can directly run our configs and scripts to obtain SOTA performance without custom engineering. Check out our [example gallery](https://rlinf.readthedocs.io/en/latest/rst_source/examples/index.html) for more details.
-
-
-## Awesome Community Projects with RLinf
-We are excited to see a growing ecosystem of projects building on top of or integrate with RLinf, spanning embodied AI, robotics, and long-horizon agentic systems. Here are some awesome community projects:
-- [i4h-workflows](https://github.com/isaac-for-healthcare/i4h-workflows/tree/main/workflows/rheo): NVIDIA team open sourced RL-based workflow built on Isaac ecosystem, integrating RLinf for healthcare-oriented embodied intelligence.
-- [pi-StepNFT](https://github.com/wangst0181/pi-StepNFT): Extends RLinf for step-level training and optimization of π-series VLA models.
-- [Dexbotic](https://github.com/dexmal/dexbotic): A robotics + RL system integrating RLinf for scalable training and deployment of embodied agents.
-- [RoboTwin](https://github.com/RoboTwin-Platform/RoboTwin): A digital twin + robotics platform leveraging RLinf for large-scale embodied RL training.
-- [IsaacLab](https://github.com/isaac-sim/IsaacLab/tree/develop/scripts/reinforcement_learning/rlinf): Official integration of RLinf within IsaacLab, enabling seamless reinforcement learning workflows on top of NVIDIA Isaac Sim based robotics environments.
-- [RISE](https://github.com/OpenDriveLab/RISE): A robot reinforcement learning framework based on a compositional world model, using RLinf for online reinforcement learning.
-
-💡 Want to feature your project here? Open a PR and we’ll be happy to include it!
-
-## Adoption
-RLinf is a production-grade, open-source reinforcement learning framework for embodied AI. It is being adopted by leading companies and startups across AI infrastructure and robotics, including AgiBot, X Square Robot, PsiBot, Dexmal, Moore Threads, D-Robotics, DexForce, YinWang, Robbyant and GigaAI.
-
-<div align="center">
-  <img src="https://github.com/RLinf/misc/raw/main/pic/adoption_logos/adoption.png" alt="adoption"/>
-</div>
-
-✨ If your organization is using RLinf, feel free to reach out or submit a PR to be listed here.
-
-
-# CI Test Status
-RLinf has comprehensive CI tests for both the core components (via unit tests) and end-to-end RL training workflows of embodied, agent, and reasoning scenarios.
-Below is the summary of the CI test status of the main branch:
-
-| Test Name | Status |
-| -------- | ------ |
-| unit-tests | <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/RLinf/RLinf/ci-tests.yml?label=Status"> |
-| agent-reason-e2e-tests | <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/RLinf/RLinf/ci-tests.yml?label=Status"> |
-| embodied-e2e-tests | <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/RLinf/RLinf/ci-tests.yml?label=Status"> |
-| scheduler-tests | <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/RLinf/RLinf/ci-tests.yml?label=Status"> |
-
-## Contribution Guidelines
-We welcome contributions to RLinf. Please read [contribution guide](https://github.com/RLinf/RLinf?tab=contributing-ov-file#contributing-to-rlinf) before taking action. Thank the following contributors and welcome more developers to join us on this open source project.
-
-<a href="https://github.com/RLinf/RLinf/graphs/contributors"><img src="https://stg.contrib.rocks/image?repo=RLinf/RLinf&max=240&columns=18" /></a>
-
-## Citation and Acknowledgement
-
-If you find **RLinf** helpful, please cite the paper:
-
-```bibtex
-@article{yu2025rlinf,
-  title={RLinf: Flexible and Efficient Large-scale Reinforcement Learning via Macro-to-Micro Flow Transformation},
-  author={Yu, Chao and Wang, Yuanqing and Guo, Zhen and Lin, Hao and Xu, Si and Zang, Hongzhi and Zhang, Quanlu and Wu, Yongji and Zhu, Chunyang and Hu, Junhao and others},
-  journal={arXiv preprint arXiv:2509.15965},
-  year={2025}
-}
+```
+ student π0.5 (65.7%)
+   │  1. self-rollout with automatic HIL: Cosmos-Policy takes over when its
+   │     value estimate drops            → 500 episodes, 187 with interventions
+   ▼
+ rollout HDF5s
+   │  2. cache Z and V: Cosmos-Policy predicts a future visual latent (Z) and
+   │     a progress value (V) for every frame
+   ▼
+ Cosmos cache
+   │  3. RECAP advantages: A(t) = V(t+16) − V(t); top 30% per task and all
+   │     intervention frames are labelled positive
+   ▼
+ advantage labels (+ train/validation split)
+   │  4. RECAP SFT: π0.5 conditioned on Z, V and an "Advantage: positive"
+   │     prompt, with classifier-free dropout of all three
+   ▼
+ RECAP teacher  → evaluated with Z/V off and the positive prompt (82.9%)
 ```
 
-If you use RL+VLA in RLinf, you can also cite our technical report and empirical study paper:
+All numbers and commands below come from the run recorded in
+`datasets/derived/cycle2_step80_self_hil_recap_20261011/` and
+`results/cycle2_step80_self_hil_recap_trainsplit_6ep_20261011/`.
 
-```bibtex
-@article{zang2025rlinf,
-  title={RLinf-VLA: A Unified and Efficient Framework for VLA+ RL Training},
-  author={Zang, Hongzhi and Wei, Mingjie and Xu, Si and Wu, Yongji and Guo, Zhen and Wang, Yuanqing and Lin, Hao and Shi, Liangzhi and Xie, Yuqing and Xu, Zhexuan and others},
-  journal={arXiv preprint arXiv:2510.06710},
-  year={2025}
-}
+---
+
+## Results
+
+LIBERO-10, 500 episodes (50 per task), fast 4-GPU eval
+(`evaluations/libero/cycle2_step80_self_hil_recap_teacher_eval_4gpu_fast.yaml`),
+eval seeds 42 / 43 / 44.
+
+| Policy | Conditioning at test time | seed 42 | seed 43 | seed 44 | **mean** |
+|---|---|---|---|---|---|
+| Student `coeva_cycle2_acopd_80` | plain prompt | 64.4 | 65.8 | 67.0 | **65.7** |
+| RECAP teacher, step 8975 | Z/V off, prompt + `"\nAdvantage: positive"` (CFG 1.0) | 82.8 | 81.6 | 84.2 | **82.9** |
+| RECAP teacher, step 8975 | Z/V on (online Cosmos), RECAP CFG 1.5 | 81.4 | 81.8 | 79.8 | 81.0 |
+| RECAP teacher, step 8975 | Z/V off, RECAP CFG 1.5 | 82.0 | 79.2 | 78.8 | 80.0 |
+| RECAP teacher, step 8975 | Z/V off, plain prompt (no RECAP) | 81.8 | 76.2 | 77.4 | 78.5 |
+
+Takeaways:
+
+- **Z and V are not needed at test time.** The best setting turns them off and
+  keeps only the positive-advantage prompt, so deployment needs no Cosmos.
+- **Most of the gain is in the weights.** Even the plain prompt reaches 78.5%.
+  The positive prompt adds about 4 points.
+- **The held-out start states improve as much as the seen ones.** The 99
+  validation start states were never trained on. With Z/V on, step 8975 scores
+  82.8% held-out vs 81.0% seen on seed 42, 86.9 vs 80.5% on seed 43, and
+  85.9 vs 78.3% on seed 44.
+
+The full epoch sweep is in [Training](#stage-4--train-the-recap-teacher).
+
+---
+
+## 0. Setup
+
+### Hardware
+
+We used one node with 8 × A800 80 GB, about 1 TB RAM and 128 CPU cores.
+
+| Stage | GPUs | Wall time |
+|---|---|---|
+| 1. Rollout collection | 8 | ~50 min |
+| 2. Cosmos Z/V cache | 8 | ~2.5 h |
+| 3. Advantage labels | CPU | minutes |
+| 4. RECAP training, 8975 steps | 8 | ~5 h (6.1 h for the 6-epoch run) |
+| 5. One 500-episode eval | 4 | ~53 min |
+
+Run **only one RLinf/Ray job per server**. Two jobs on the same host share one
+Ray instance, and when the first one exits it kills the other.
+
+### Code
+
+```bash
+git clone https://github.com/thusigs-eilab/RLinf_opd.git
+cd RLinf_opd && git checkout RECAP
 ```
 
-```bibtex
-@article{liu2025can,
-  title={What can rl bring to vla generalization? an empirical study},
-  author={Liu, Jijia and Gao, Feng and Wei, Bingwen and Chen, Xinlei and Liao, Qingmin and Wu, Yi and Yu, Chao and Wang, Yu},
-  journal={arXiv preprint arXiv:2505.19789},
-  year={2025}
-}
+The pieces used below:
+
+| Stage | Code |
+|---|---|
+| 1 | `toolkits/cosmos_recap/collect_cosmos_takeover_rollouts.py` |
+| 2 | `toolkits/cosmos_recap/cache_cosmos_rollouts.py` |
+| 3 | `toolkits/cosmos_recap/compute_recap_advantages.py`, `rlinf/data/cosmos_recap/advantages.py` |
+| 4 | `examples/sft/train_pi05_libero10_recap_matrix.py`, `examples/sft/config/cycle2_step80_self_hil_recap*.yaml` |
+| 4 (val loss) | `toolkits/cosmos_recap/compute_world_pilot_val_loss.py` |
+| 5 | `evaluations/eval_pi05_libero10_world_pilot.py`, `evaluations/libero/cycle2_step80_self_hil_recap_teacher_eval*.yaml` |
+
+The collector on this branch (commit `09041a69`) is the exact version used. Its
+SHA-256 `636851e6…` matches the snapshot saved with the rollouts
+(`collector_snapshot.py`). Later branches rewrote the takeover and rewind
+options, so collect from this branch.
+
+### Two Python environments
+
+1. **Main env** (`.venv`, Python 3.11): RLinf, OpenPI π0.5, LIBERO, LeRobot.
+   Install with `requirements/install.sh`, or with `logs/setup/install_runtime.sh`
+   if you use the pinned runtime. OpenPI's Transformers replacement
+   (`openpi/models_pytorch/transformers_replace`) must be copied into
+   `site-packages/transformers`.
+2. **Cosmos env** (`.tools/cosmos-policy/.venv`, Python 3.10): a checkout of
+   [NVlabs/cosmos-policy](https://github.com/NVlabs/cosmos-policy) (we used
+   `18a2acc`) with its own virtualenv. RLinf drives it as a subprocess through
+   `COSMOS_PYTHON`. It needs `transformer_engine` and Triton, and Triton needs
+   the Python 3.10 headers at runtime. On hosts without `python3.10-dev`, point
+   `C_INCLUDE_PATH` at a copy of the headers.
+
+### Checkpoints
+
+| Path under `checkpoints/` | Source |
+|---|---|
+| `coeva_cycle2_acopd_80/` (student) | HF `THU-SIGS-EILAB/coeva_cycle2_acopd_80` @ `cd6a89afb5` (`full_weights.pt`, `physical-intelligence/libero/norm_stats.json`) |
+| `Cosmos-Policy-LIBERO-Predict2-2B/` | HF `nvidia/Cosmos-Policy-LIBERO-Predict2-2B` @ `cb689ec0e3` |
+| `Cosmos-Predict2-2B-Video2World/tokenizer/tokenizer.pth` | the tokenizer from HF `nvidia/Cosmos-Predict2-2B-Video2World` |
+
+In mainland China, set `HF_ENDPOINT=https://hf-mirror.com` before downloading.
+
+### Environment file
+
+Every stage sources this file (ours is `logs/setup/cosmos_env.sh`):
+
+```bash
+export REPO_PATH=/path/to/RLinf_opd
+source "$REPO_PATH/.venv/bin/activate"
+export PYTHONPATH="$REPO_PATH:${PYTHONPATH:-}"
+export LIBERO_CONFIG_PATH="$REPO_PATH/.assets/libero_config"
+export ROBOT_PLATFORM=LIBERO LIBERO_TYPE=standard
+export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
+export XLA_PYTHON_CLIENT_PREALLOCATE=false HYDRA_FULL_ERROR=1
+export COSMOS_PYTHON="$REPO_PATH/.tools/cosmos-policy/.venv/bin/python"
+export COSMOS_POLICY_DIR="$REPO_PATH/checkpoints/Cosmos-Policy-LIBERO-Predict2-2B"
+export COSMOS_BASE_MODEL_DIR="$REPO_PATH/checkpoints/Cosmos-Predict2-2B-Video2World"
 ```
 
-```bibtex
-@article{chen2025pi_,
-  title={$$\backslash$pi\_$\backslash$texttt $\{$RL$\}$ $: Online RL Fine-tuning for Flow-based Vision-Language-Action Models},
-  author={Chen, Kang and Liu, Zhihao and Zhang, Tonghe and Guo, Zhen and Xu, Si and Lin, Hao and Zang, Hongzhi and Zhang, Quanlu and Yu, Zhaofei and Fan, Guoliang and others},
-  journal={arXiv preprint arXiv:2510.25889},
-  year={2025}
-}
+Sanity check: `"$COSMOS_PYTHON" -c 'import cosmos_policy, torch, transformer_engine.pytorch; assert torch.cuda.is_available()'`.
+
+### Student baseline config
+
+The collector takes its env and model settings from the `resolved_config` of a
+student eval result. Produce it by evaluating the student once, with plain
+prompt and no Z/V/RECAP, on 8 GPUs:
+
+```bash
+python evaluations/eval_pi05_libero10_world_pilot.py --config-name coeva_cycle2_acopd_80_student_eval
 ```
 
-If you train your policies in physical world with RLinf, you can cite our paper:
-```bibtex
-@article{zang2026rlinfuser,
-  title={RLinf-USER: A Unified and Extensible System for Real-World Online Policy Learning in Embodied AI}, 
-  author={Hongzhi Zang and Shu'ang Yu and Hao Lin and Tianxing Zhou and Zefang Huang and Zhen Guo and Xin Xu and Jiakai Zhou and Yuze Sheng and Shizhe Zhang and Feng Gao and Wenhao Tang and Yufeng Yue and Quanlu Zhang and Xinlei Chen and Chao Yu and Yu Wang},
-  year={2026},
-  journal={arXiv preprint arXiv:2602.07837},
-  url={https://arxiv.org/abs/2602.07837}, 
-}
+That writes `results/coeva_cycle2_acopd_80_libero10/seed_42_8gpu/eval_result.json`,
+which is the `--base-config` for stage 1. It scores 62.2% (seed 42). Our
+original run is `results/coeva_cycle2_acopd_80_libero10/seed_42_8gpu_20261010/`.
+
+---
+
+## Stage 1 — Self-rollout with automatic HIL
+
+The student acts. Before every 16-step action chunk, frozen Cosmos-Policy is
+queried once per environment and returns a **value** (task progress in [0, 1])
+and its own action chunk. This automates the human interventions of π\*0.6
+RECAP:
+
+- **Takeover.** If the value drops `--drop-delta 0.15` below the best value of
+  the current student segment for `--confirm 2` consecutive chunks, Cosmos takes
+  over. `--handback never` keeps it in control until the episode ends.
+- **Rewind on takeover.** `--rewind-on-takeover peak` first restores the
+  simulator to the student's highest-value checkpoint, then lets Cosmos act from
+  there. The student frames after the peak are dropped from the trajectory.
+- **Failure retries.** `--failure-rewind-chunks 0 2 4 8 12 16 32`: if an
+  episode still fails, Cosmos retries from successively earlier checkpoints
+  relative to the student's value peak. Each task/trial still writes exactly one
+  final episode.
+
+Rewinding gives the controller extra attempts, so the collection success rate
+(99.4%) is not a policy evaluation. It's only how the training data was made.
+
+The run used 8 workers, one per GPU, with 4 envs each. Worker `g` runs trials
+`g, g+8, …` of all 10 tasks (`datasets/derived/cycle2_step80_hil_cosmos_progressive_20261010/seed_42/run_worker.sh`):
+
+```bash
+source cosmos_env.sh && cd "$REPO_PATH"
+OUT=$REPO_PATH/datasets/derived/cycle2_step80_hil_cosmos_progressive_20261010/seed_42
+for gpu in 0 1 2 3 4 5 6 7; do
+  trials=(); for ((t=gpu; t<50; t+=8)); do trials+=("$t"); done
+  mkdir -p "$OUT/gpu_$gpu"
+  CUDA_VISIBLE_DEVICES=$gpu OMP_NUM_THREADS=4 setsid \
+  python toolkits/cosmos_recap/collect_cosmos_takeover_rollouts.py \
+    --base-config "$REPO_PATH/results/coeva_cycle2_acopd_80_libero10/seed_42_8gpu/eval_result.json" \
+    --student-path "$REPO_PATH/checkpoints/coeva_cycle2_acopd_80" \
+    --cosmos-policy-dir "$COSMOS_POLICY_DIR" --cosmos-base-model-dir "$COSMOS_BASE_MODEL_DIR" \
+    --cosmos-python "$COSMOS_PYTHON" \
+    --task-ids 0 1 2 3 4 5 6 7 8 9 --trials "${trials[@]}" \
+    --mode takeover --handback never --drop-delta 0.15 --confirm 2 \
+    --rewind-on-takeover peak --failure-rewind-chunks 0 2 4 8 12 16 32 \
+    --num-envs 4 --max-steps 512 --seed 42 --videos 500 \
+    --source-label cycle2_step80_hil_cosmos_progressive \
+    --output-dir "$OUT/gpu_$gpu" > "$OUT/gpu_$gpu/collection.log" 2>&1 &
+done
+wait
 ```
 
-If you use World Model + VLA + RL in RLinf, you can cite our paper:
-```bibtex
-@article{jiang2026wovr,
-  title={WoVR: World Models as Reliable Simulators for Post-Training VLA Policies with RL}, 
-  author={Zhennan Jiang and Shangqing Zhou and Yutong Jiang and Zefang Huang and Mingjie Wei and Yuhui Chen and Tianxing Zhou and Zhen Guo and Hao Lin and Quanlu Zhang and Yu Wang and Haoran Li and Chao Yu and Dongbin Zhao},
-  year={2026},
-  journal={arXiv preprint arXiv:2602.13977},
-  url={https://arxiv.org/abs/2602.13977}, 
-}
+Each episode is an HDF5 under `gpu_*/episodes/`, in the materialized Cosmos
+rollout format: `primary_images_jpeg`, `wrist_images_jpeg`, `proprio` (9-d),
+`actions` (7-d, Cosmos signed gripper), plus per-frame `intervention`,
+`online_value` and `query_index`. The file attributes record takeover and
+rewind events.
+
+What our run produced (`summary.json`, `intervention_frame_stats.json`):
+
+| | |
+|---|---|
+| Episodes | 500 (50 per task) |
+| Student-only episodes | 313 |
+| Episodes with a Cosmos takeover | 187 |
+| Intervention frames | 30,952 of 144,082 |
+| Rewinds | 776 (170,688 student steps discarded) |
+| Final success | 497 / 500 |
+
+Gather all 500 episodes into one source directory (symlinks are fine):
+
+```bash
+D=$REPO_PATH/datasets/derived/cycle2_step80_self_hil_recap_20261011
+mkdir -p $D/source $D/logs
+ln -s $OUT/gpu_*/episodes/*.hdf5 $D/source/
+ls $D/source | wc -l   # 500
 ```
 
-If you use RL-based sim-real co-training in RLinf, you can cite our paper:
-```bibtex
-@article{shi2026rlinf,
-  title={Beyond Imitation: Reinforcement Learning-Based Sim-Real Co-Training for VLA Models},
-  author={Shi, Liangzhi and Chen, Shuaihang and Gao, Feng and Chen, Yinuo and Chen, Kang and Zhang, Tonghe and Zhang, Hongzhi and Zhang, Weinan and Yu, Chao and Wang, Yu},
-  journal={arXiv preprint arXiv:2602.12628},
-  year={2026},
-  url={https://arxiv.org/abs/2602.12628},
-}
+---
+
+## Stage 2 — Cache Z and V with Cosmos-Policy
+
+For every frame of every episode, Cosmos-Policy (5 denoising steps, joint
+generation) predicts:
+
+- **Z**: the future visual latent, `future_visual_latent` of shape
+  `[16 channels, 2 latent frames, 28, 28]` in float16.
+- **V**: the progress value, stored as `raw_value` and as normalized
+  `value = clip((raw_value + 1) / 2, 0, 1)`.
+
+Cosmos's own action is discarded. Run 8 shards, one per GPU (our
+`run_cache_worker.sh`):
+
+```bash
+for gpu in 0 1 2 3 4 5 6 7; do
+  CUDA_VISIBLE_DEVICES=$gpu OMP_NUM_THREADS=4 setsid \
+  python toolkits/cosmos_recap/cache_cosmos_rollouts.py \
+    --dataset $D/source --output-dir $D/cosmos_cache \
+    --policy-dir "$COSMOS_POLICY_DIR" --base-model-dir "$COSMOS_BASE_MODEL_DIR" \
+    --cosmos-python "$COSMOS_PYTHON" \
+    --suite libero_10 --num-shards 8 --shard-index $gpu --gpu-rank 0 \
+    --batch-size 4 --seed 42 --num-denoising-steps 5 --direct-subprocess \
+    > $D/logs/cache_gpu_$gpu.log 2>&1 &
+done
+wait
 ```
 
-If you use WideSeek-R1 in RLinf, you can cite our paper:
-```bibtex
-@article{xu2026wideseek,
-  title={WideSeek-R1: Exploring Width Scaling for Broad Information Seeking via Multi-Agent Reinforcement Learning},
-  author={Xu, Zelai and Xu, Zhexuan and Zhang, Ruize and Zhu, Chunyang and Yu, Shi and Liu, Weilin and Zhang, Quanlu and Ding, Wenbo and Yu, Chao and Wang, Yu},
-  journal={arXiv preprint arXiv:2602.04634},
-  year={2026},
-}
-```   
+Our run raised the Cosmos subprocess startup and request timeouts to 600 s.
+`$D/cache_worker.py` wraps `cache_cosmos_rollouts.py` to set
+`config["cosmos_value"]["startup_timeout_seconds"] = config["cosmos_value"]["request_timeout_seconds"] = 600`.
+Do the same if Cosmos startup is slow on your machine.
 
-**Acknowledgements**
-RLinf has been inspired by, and benefits from, the ideas and tooling of the broader open-source community.
-In particular, we would like to thank the teams and contributors behind VeRL, AReaL, Megatron-LM, SGLang, and PyTorch Fully Sharded Data Parallel (FSDP), and if we have inadvertently missed your project or contribution, please open an issue or a pull request so we can properly credit you.
+Output: one `*.cosmos-visual-value.hdf5` per episode in
+`$D/cosmos_cache/libero_10/`, plus a manifest per shard. Validate before going
+on. Ours reported `status: passed`, 500 episodes, 144,082 frames, dataset
+fingerprint `c86cca33…`, written to `cache_validation.json`.
 
-**Contact:**
-We welcome applications from Postdocs, PhD/Master's students, and interns. Join us in shaping the future of RL infrastructure and embodied AI!
-- Chao Yu: zoeyuchao@gmail.com
-- Yu Wang: yu-wang@tsinghua.edu.cn
+---
+
+## Stage 3 — RECAP advantages and labels
+
+```bash
+python toolkits/cosmos_recap/compute_recap_advantages.py \
+  --source-dir $D/source --cache-dir $D/cosmos_cache --output-dir $D/advantages \
+  --tag recap_n16_raw_top30_iv_exact_all --suite libero_10 \
+  --lookahead 16 --target-scheme evo_task_relative --failure-coef 1.0 \
+  --value-source raw --positive-fraction 0.3 --label-rule top_fraction \
+  --threshold-tie-policy exact --threshold-population all --intervention-positive \
+  --validation-fraction 0.2 --seed 42 \
+  --manifest $D/advantages/manifest_recap_n16_raw_top30_iv_exact_all.json
+```
+
+What these flags do:
+
+| Flag | Meaning |
+|---|---|
+| `--value-source raw --lookahead 16` | `A(t) = V(t+16) − V(t)` on the uncalibrated Cosmos progress value. If `t+16` runs past the end of the episode, V is bootstrapped with 1.0 for a success and 0.0 for a failure, so stalling before a timeout scores below steady progress. |
+| `--label-rule top_fraction --positive-fraction 0.3` | Per task, the top 30% of frames by advantage are positive. Every frame is labelled by its advantage alone. |
+| `--threshold-population all --threshold-tie-policy exact` | Fit each task's threshold over all frames (as in Evo-RL), and select exactly 30% even when there are ties. |
+| `--intervention-positive` | Force Cosmos intervention frames positive, since π\*0.6 treats expert corrections as positive. |
+| `--validation-fraction 0.2 --seed 42` | Per-episode train/validation split: 401 / 99 episodes. |
+| `--target-scheme evo_task_relative --failure-coef 1.0` | Only used with calibrated values; recorded for completeness. |
+
+Our manifest reports `status: passed`, 401 train / 99 validation episodes, and
+advantages in [−1.0, 0.72] (mean 0.050). Labels go to per-episode sidecars under
+`$D/advantages/recap_n16_raw_top30_iv_exact_all/libero_10/`.
+
+**Split manifests.** Training uses only the train split, so the 99 validation
+start states stay unseen. A success-only validation list (98 episodes) is used
+for validation loss. Write all three from the advantage manifest:
+
+```python
+import json
+D = "datasets/derived/cycle2_step80_self_hil_recap_20261011"
+tag = "recap_n16_raw_top30_iv_exact_all"
+m = json.load(open(f"{D}/advantages/manifest_{tag}.json"))
+def write(name, keep, note):
+    eps = [e for e in m["episodes"] if keep(e)]
+    json.dump({"note": note, "advantage_tag": tag,
+               "dataset_fingerprint": m["dataset_fingerprint"],
+               "episodes": len(eps), "frames": sum(e["frames"] for e in eps),
+               "cosmos_policy": [{"path": e["episode"], "task_id": e["task_id"],
+                                  "success": e["success"]} for e in eps]},
+              open(f"{D}/splits/{name}.json", "w"), indent=1)
+write("train", lambda e: e["split"] == "train",
+      "Train split of the RECAP advantage labels (validation_fraction 0.2, seed 42).")
+write("validation", lambda e: e["split"] == "validation",
+      "Held-out validation split (all outcomes).")
+write("validation_success", lambda e: e["split"] == "validation" and e["success"],
+      "Held-out validation split, successful episodes only (for validation loss).")
+```
+
+Expected: train 401 episodes / 114,883 frames, validation 99 / 29,199,
+validation_success 98 / 28,687.
+
+---
+
+## Stage 4 — Train the RECAP teacher
+
+**Model.** π0.5 (`pi05_libero`, Gemma-2B VLM plus 300M action expert),
+initialized from the student, with all weights trained
+(`train_expert_only: false`). The World-Pilot modules are added on top:
+
+- **Z: latent steering.** The future visual latent enters the VLM prefix
+  through a cross-attention residual, initialized to zero.
+- **V: value steering.** The value is embedded into the prefix.
+- **RECAP CFG.** Positive frames are trained with the prompt suffix
+  `"\nAdvantage: positive"`. Negative frames, and 10% of positives
+  (`recap_unconditional_prob: 0.1`), are trained on the plain task prompt. That
+  plain-prompt branch is the unconditional side of classifier-free guidance at
+  test time.
+- **Condition dropout.** Z and V are dropped jointly with probability 0.3, so
+  the policy also works with Z/V off. This is what makes the Cosmos-free test
+  setting in-distribution.
+
+Action horizon 16, 10 flow steps. The loader converts Cosmos signed-gripper
+actions to OpenPI targets (`action_representation: cosmos_signed_minus1_plus1`)
+and uses the student's norm stats.
+
+**Optimization.** Global batch 64 (8 GPUs × micro batch 8), lr 2.5e-5 with
+204 warmup steps, then constant. One epoch of the 401-episode train split is
+1,795 steps.
+
+**Configs.** Each one inherits from the one before:
+
+```
+pi05_libero10_recap_matched_base          # model, FSDP, World-Pilot loader
+└─ pi05_coeva_libero10_recap_source_matched_base   # Z+V steering, RECAP CFG, dropout
+   └─ cycle2_step80_self_hil_recap        # this dataset, all 500 episodes, 5340 steps
+      └─ cycle2_step80_self_hil_recap_trainsplit_6ep   # train split only, 6 epochs (10770 steps), save every epoch
+         └─ cycle2_step80_self_hil_recap_trainsplit_10ep  # resume to 10 epochs (17950 steps)
+```
+
+**Run** (our `results/cycle2_step80_self_hil_recap_trainsplit_6ep_20261011/run_training.sh`):
+
+```bash
+source cosmos_env.sh && cd "$REPO_PATH"
+export OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 RLINF_RECAP_TRAIN_ACCELERATORS=0-7
+python examples/sft/train_pi05_libero10_recap_matrix.py \
+  --config-name cycle2_step80_self_hil_recap_trainsplit_6ep \
+  data.world_pilot.dataset_dir=$LOCAL/source \
+  data.world_pilot.paired_cache_dir=$LOCAL/cosmos_cache \
+  data.world_pilot.advantage_dir=$LOCAL/advantages
+```
+
+`$LOCAL` is a copy of `$D` on node-local disk. With 8 data workers, reading the
+HDF5 cache over NFS sometimes failed with `EIO`, so copy `source/`,
+`cosmos_cache/` and `advantages/` locally first. To go beyond 6 epochs, run the
+same command with `--config-name cycle2_step80_self_hil_recap_trainsplit_10ep`.
+It resumes from `global_step_10770`, and the LR is constant after warmup, so this
+is equivalent to one uninterrupted run.
+
+Checkpoints land in
+`results/.../cycle2_step80_self_hil_recap_trainsplit_teacher/seed_42/pi05_coeva_libero10_cycle2_step80_self_hil_recap_trainsplit_teacher_seed_42/checkpoints/global_step_<N>/actor/model_state_dict/full_weights.pt`.
+
+**Epoch sweep** (seed 42, Z/V on, fast 4-GPU eval; `results/.../sweep/epoch_*/summary.json`):
+
+| Epoch | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Step | 1795 | 3590 | 5385 | 7180 | **8975** | 10770 | 12565 | 14360 | 16155 | 17950 |
+| Success % | 66.2 | 72.8 | 73.6 | 79.4 | **81.4** | 75.2 | 69.2 | 83.6 | 80.2 | 81.2 |
+
+Single-seed success is noisy, and epochs 6 and 7 dip. We chose epoch 5 (step
+8975) because it held up across 3 seeds. Validation loss on the 98 held-out
+successful episodes comes from
+`toolkits/cosmos_recap/compute_world_pilot_val_loss.py --manifest $D/splits/validation_success.json --frame-stride 4`.
+It isn't a reliable proxy for success here.
+
+For reference, the first teacher trained on all 500 episodes for 5340 steps
+(`cycle2_step80_self_hil_recap`) reached 74.4% / 75.8% (seed 42, Z/V on). The
+held-out split with more epochs is what got us to 81–84%.
+
+---
+
+## Stage 5 — Evaluate
+
+**Export** a checkpoint as a model directory. The weights come from training,
+and the norm stats are the student's:
+
+```bash
+CK=results/.../checkpoints/global_step_8975/actor/model_state_dict/full_weights.pt
+E=checkpoints/cycle2_step80_self_hil_recap_trainsplit_step8975
+mkdir -p $E && ln -s $REPO_PATH/$CK $E/full_weights.pt
+ln -s $REPO_PATH/checkpoints/coeva_cycle2_acopd_80/physical-intelligence $E/physical-intelligence
+```
+
+**Evaluate** on 500 episodes. The `_4gpu_fast` config uses 128 envs, a
+2-stage pipeline and GPUs 4–7:
+
+```bash
+python evaluations/eval_pi05_libero10_world_pilot.py \
+  --config-name cycle2_step80_self_hil_recap_teacher_eval_4gpu_fast \
+  experiment.arm=step8975 experiment.output_root=$REPO_PATH/results/my_eval \
+  runner.eval_seed=42 runner.ckpt_path=$REPO_PATH/$E/full_weights.pt \
+  rollout.model.model_path=$REPO_PATH/$E \
+  rollout.model.openpi_data.norm_stats_path=$REPO_PATH/$E/physical-intelligence/libero/norm_stats.json \
+  env.eval.video_cfg.save_video=false \
+  cluster.component_placement.env=4-7 cluster.component_placement.rollout=4-7 \
+  "${CONDITIONING[@]}"
+```
+
+Pick the test-time conditioning with `CONDITIONING`:
+
+| Setting | `CONDITIONING` |
+|---|---|
+| Z/V on, CFG 1.5 (default; queries Cosmos online) | *(empty)* |
+| **Z/V off, positive prompt (best, no Cosmos)** | `rollout.model.openpi.world_pilot.use_latent_steering=false rollout.model.openpi.world_pilot.use_value_steering=false rollout.online_world_pilot.enabled=false rollout.model.openpi.world_pilot.recap_guidance_scale=1.0` |
+| Z/V off, CFG 1.5 | the same with `recap_guidance_scale` left at 1.5 |
+| Z/V off, plain prompt | the first three overrides plus `rollout.model.openpi.world_pilot.use_recap_cfg=false` |
+
+Turning steering off leaves the π0.5 prefix exactly as in the 30% of training
+batches that dropped Z/V, so it is in-distribution.
+
+Results go to `$output_root/eval_result.json` (`metrics.success_once` and
+per-task `task_XX/success_once`). For seen vs held-out success, join the
+`task_id=…, trial_id=…, success=…` lines of the eval log with
+`$D/splits/{train,validation}.json` (trial = episode id mod 1000), as our
+`run_sweep.sh` does. Repeat with `runner.eval_seed=43` and `44` for the 3-seed
+means.
+
+---
+
+## Directory layout of our run
+
+```
+datasets/derived/
+├── cycle2_step80_hil_cosmos_progressive_20261010/seed_42/   # stage 1
+│   ├── run_collection.sh, run_worker.sh, plan.json, collector_snapshot.py
+│   ├── gpu_{0..7}/episodes/*.hdf5, gpu_*/videos/
+│   └── summary.json, intervention_frame_stats.json
+└── cycle2_step80_self_hil_recap_20261011/                   # stages 2-4
+    ├── run_pipeline.sh            # cache → verify → labels → (5340-step) training → export
+    ├── source/                    # 500 symlinks to the stage-1 episodes
+    ├── source_manifest.json       # episode/intervention statistics
+    ├── cosmos_cache/libero_10/*.cosmos-visual-value.hdf5    # Z and V
+    ├── advantages/manifest_recap_n16_raw_top30_iv_exact_all.json
+    ├── advantages/recap_n16_raw_top30_iv_exact_all/libero_10/*   # label sidecars
+    └── splits/{train,validation,validation_success}.json
+results/cycle2_step80_self_hil_recap_trainsplit_6ep_20261011/  # training, sweep, Z/V ablation
+checkpoints/cycle2_step80_self_hil_recap_trainsplit_step8975/  # exported teacher (82.9%)
+```
+
+## Pitfalls
+
+- **One Ray job per server.** A second RLinf job on the same host attaches to
+  the first one's Ray instance, and whichever exits first kills the other.
+  Don't run `ray stop` as cleanup on a shared account: it kills every Ray job
+  of that user on the host.
+- **NFS and HDF5.** Copy the cache to local disk for training (see Stage 4).
+- **Rewinds.** The collector's state restoration produces training data. Never
+  report collection success as policy performance.
+- **Gripper conventions.** Cosmos uses a signed gripper in [−1, 1], and
+  π0.5/OpenPI uses its own normalization. The loader converts between them, so
+  keep `action_representation: cosmos_signed_minus1_plus1` for this data.
+- **Action horizon 16.** These π0.5 checkpoints use a 16-step horizon and chunk.
+  Upstream RLinf's `pi05_libero` defaults to 10, so set `action_horizon: 16`
+  when loading them elsewhere.
