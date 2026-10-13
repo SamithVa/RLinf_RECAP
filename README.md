@@ -5,7 +5,9 @@ This branch (`RECAP`) reproduces our best π0.5 RECAP teacher on LIBERO-10:
 **65.7%** for the student it was trained from. Cosmos is not needed at test
 time.
 
-The recipe has four stages, each with a script in this repo:
+The recipe has four stages, each with a script in this repo. The data from
+stages 1–3 is [released on ModelScope](#released-data-skip-stages-12), so you can
+start at training.
 
 ```
  student π0.5 (65.7%)
@@ -30,6 +32,48 @@ The recipe has four stages, each with a script in this repo:
 All numbers and commands below come from the run recorded in
 `datasets/derived/cycle2_step80_self_hil_recap_20261011/` and
 `results/cycle2_step80_self_hil_recap_trainsplit_6ep_20261011/`.
+
+---
+
+## Released data: skip stages 1–2
+
+The 500 rollouts, the Cosmos Z/V cache, the RECAP labels and the splits from
+this run are on ModelScope (international site) as
+[`samithva/cycle_2_rollouts`](https://www.modelscope.ai/datasets/samithva/cycle_2_rollouts),
+about 12.3 GB.
+
+| Path in the dataset | Contents | Stage |
+|---|---|---|
+| `rollouts/episodes/*.hdf5` | 500 self-rollout + Cosmos-HIL episodes | 1 |
+| `rollouts/videos/*.mp4` | one video per episode | 1 |
+| `rollouts/collection/` | `plan.json`, `summary.json`, `intervention_frame_stats.json`, collector snapshot and launch scripts | 1 |
+| `cosmos_cache/libero_10/*.cosmos-visual-value.hdf5` | per-frame Z (future visual latent) and V (value) | 2 |
+| `advantages/` | label manifest, calibration file, per-episode label sidecars (`recap_n16_raw_top30_iv_exact_all`) | 3 |
+| `splits/` | `train.json` (401), `validation.json` (99), `validation_success.json` (98) | 3 |
+| `source_manifest.json`, `cache_validation.json` | episode and cache statistics | – |
+
+Download it and link it to the paths the configs expect:
+
+```bash
+pip install modelscope
+export MODELSCOPE_ENDPOINT=https://www.modelscope.ai
+modelscope download samithva/cycle_2_rollouts --repo-type dataset --local-dir datasets/ms/cycle_2_rollouts
+M=$PWD/datasets/ms/cycle_2_rollouts
+D=datasets/derived/cycle2_step80_self_hil_recap_20261011
+mkdir -p $D
+ln -s $M/rollouts/episodes $D/source
+for x in cosmos_cache advantages splits; do ln -s $M/$x $D/$x; done
+```
+
+From Python, `from modelscope import snapshot_download;
+snapshot_download('samithva/cycle_2_rollouts', repo_type='dataset', local_dir=...)`
+does the same, with the same `MODELSCOPE_ENDPOINT`.
+
+Then go straight to [Stage 4](#stage-4--train-the-recap-teacher). The loaders
+match episodes by file name and size (the dataset fingerprint is
+`c86cca33…`), so the absolute paths stored inside the HDF5 attributes don't
+matter. To try other labelling settings, rerun [Stage 3](#stage-3--recap-advantages-and-labels)
+on `source/` and `cosmos_cache/`.
 
 ---
 
