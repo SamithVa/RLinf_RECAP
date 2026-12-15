@@ -1,5 +1,9 @@
 # RECAP for π0.5 on LIBERO-10 with Cosmos-Policy
 
+This page is the LIBERO-10 Cosmos-HIL recipe. The four-suite experiment
+(LIBERO-Spatial, LIBERO-Object, LIBERO-Goal, and LIBERO-10 together) is
+[FULL_LIBERO_RECAP.md](FULL_LIBERO_RECAP.md).
+
 This branch (`RECAP`) reproduces our best π0.5 RECAP teacher on LIBERO-10:
 **82.9% success** (mean of 3 evaluation seeds, 500 episodes each), up from
 **65.7%** for the student it was trained from. Cosmos is not needed at test
@@ -492,6 +496,14 @@ Pick the test-time conditioning with `CONDITIONING`:
 
 Turning steering off leaves the π0.5 prefix exactly as in the 30% of training
 batches that dropped Z/V, so it is in-distribution.
+
+For a four-suite experiment using Cosmos-Policy rollout data, set
+`data.world_pilot.suite=all` when training on a mixed-suite selection manifest.
+Evaluate each suite separately by setting both `experiment.suite` and
+`env.eval.task_suite_name` to one of `libero_spatial`, `libero_object`,
+`libero_goal`, or `libero_10`. When comparing checkpoints within a suite,
+keep the seed, reset order, episode horizon, environment count, pipeline
+stages, and GPU placement fixed.
 
 Results go to `$output_root/eval_result.json` (`metrics.success_once` and
 per-task `task_XX/success_once`). For seen vs held-out success, join the
