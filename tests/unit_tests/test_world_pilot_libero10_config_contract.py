@@ -8,7 +8,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
+import pytest
 from omegaconf import OmegaConf
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -69,6 +71,61 @@ def test_libero10_evaluation_contract_and_controls() -> None:
             cfg.rollout.online_world_pilot.get("intervention_mode", "none")
             == intervention
         )
+
+
+@pytest.mark.parametrize(
+    "suite", ["libero_10", "libero_spatial", "libero_object", "libero_goal"]
+)
+def test_world_pilot_evaluator_accepts_all_four_suites(suite: str) -> None:
+    from evaluations.eval_pi05_libero10_world_pilot import _validate_contract
+
+    cfg = OmegaConf.create(
+        {
+            "experiment": {"suite": suite, "task_id": None},
+            "runner": {"expected_num_trajectories": 500},
+            "env": {
+                "eval": {"task_id_filter": list(range(10)), "episodes_per_task": 50}
+            },
+        }
+    )
+    _validate_contract(cfg)
+
+
+@pytest.mark.parametrize(
+    ("suite", "expected_filter"), [("all", None), ("libero_object", {"libero_object"})]
+)
+def test_cosmos_policy_dataset_suite_filter(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    suite: str,
+    expected_filter: set[str] | None,
+) -> None:
+    from rlinf.data.cosmos_recap import world_pilot_training
+
+    def read_episodes(dataset_dir: Path, *, suites: set[str] | None, **kwargs):
+        assert dataset_dir == tmp_path
+        assert suites == expected_filter
+        return [SimpleNamespace(num_frames=12)]
+
+    monkeypatch.setattr(
+        world_pilot_training, "read_cosmos_rollout_episodes", read_episodes
+    )
+    dataset = world_pilot_training.WorldPilotCosmosPolicyTrainingDataset(
+        dataset_dir=tmp_path,
+        paired_cache_dir=None,
+        suite=suite,
+        task_description=None,
+        task_ids=None,
+        episode_ids=None,
+        source_names=None,
+        outcomes=None,
+        expected_episode_count=1,
+        expected_frame_count=12,
+        action_horizon=16,
+        include_wam=False,
+        include_action=False,
+    )
+    assert len(dataset) == 12
 
 
 def test_libero10_benchmark_and_lerobot_ids_are_explicitly_mapped() -> None:

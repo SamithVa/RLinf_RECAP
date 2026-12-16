@@ -548,7 +548,7 @@ class WorldPilotCosmosPolicyTrainingDataset:
 
         episodes = read_cosmos_rollout_episodes(
             self.dataset_dir,
-            suites={self.suite},
+            suites=None if self.suite == "all" else {self.suite},
             task_ids=None if task_ids is None else {int(value) for value in task_ids},
             episode_ids=(
                 None if episode_ids is None else {int(value) for value in episode_ids}

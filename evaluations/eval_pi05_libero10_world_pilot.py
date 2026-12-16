@@ -26,7 +26,7 @@ from rlinf.workers.env.env_worker import EnvWorker
 mp.set_start_method("spawn", force=True)
 
 TASK_IDS = tuple(range(10))
-SUPPORTED_SUITES = {"libero_10", "libero_spatial"}
+SUPPORTED_SUITES = {"libero_10", "libero_spatial", "libero_object", "libero_goal"}
 
 
 def _load_rollout_worker():
@@ -56,12 +56,9 @@ def _load_eval_runner():
 def _validate_contract(cfg: DictConfig) -> None:
     suite = str(cfg.experiment.suite)
     if suite not in SUPPORTED_SUITES:
-        raise ValueError(
-            "Evaluator supports only libero_10 and libero_spatial; "
-            f"got {suite!r}"
-        )
+        raise ValueError(f"Expected one of {sorted(SUPPORTED_SUITES)}, got {suite!r}")
     if cfg.experiment.task_id is not None:
-        raise ValueError("Complete LIBERO-10 evaluation must not set one task_id")
+        raise ValueError("A full-suite evaluation must leave task_id unset")
     if list(cfg.env.eval.task_id_filter) != list(TASK_IDS):
         raise ValueError(
             "Evaluator must evaluate task ids 0..9 exactly; got "
