@@ -2,7 +2,10 @@
 
 This page is the LIBERO-10 Cosmos-HIL recipe. The four-suite experiment
 (LIBERO-Spatial, LIBERO-Object, LIBERO-Goal, and LIBERO-10 together) is
-[FULL_LIBERO_RECAP.md](FULL_LIBERO_RECAP.md).
+[FULL_LIBERO_RECAP.md](FULL_LIBERO_RECAP.md). A clone runs that experiment
+with `bash examples/sft/full_libero_recap/pipeline.sh` after the step-20000
+checkpoint is in place. `results/` and `logs/` are gitignored, so those
+paths are not the entry point.
 
 This branch (`RECAP`) reproduces our best π0.5 RECAP teacher on LIBERO-10:
 **82.9% success** (mean of 3 evaluation seeds, 500 episodes each), up from

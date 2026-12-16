@@ -34,20 +34,75 @@ the starting policy. Numbers are in [Results](#results).
  RECAP teacher, evaluated with that suffix and no Cosmos
 ```
 
-The driver scripts live next to the run records:
+The tracked entry point is `examples/sft/full_libero_recap/`. Episode files,
+features, critics, labels, and training checkpoints are written under
+`datasets/derived/full_libero_recap1000/` and are not in git. `.gitignore`
+also ignores `results/` and `logs/`, which is why the original driver scripts
+are not in a clone.
 
-| Stage | 560-episode run | 1,000-episode run |
-|---|---|---|
-| Paths | `results/full_libero_recap140/settings.py` | `results/full_libero_recap1000/settings.py` |
-| Cohort | `results/full_libero_recap140/inventory.py` | `results/full_libero_recap1000/inventory.py` |
-| Rollouts | `results/full_libero_selfroll_8k/collect.py` | `results/full_libero_recap1000/collect.py` |
-| Features | `results/full_libero_recap140/features.py` | `results/full_libero_recap1000/features.py` |
-| Labels | `results/full_libero_recap140/label.py` | `results/full_libero_recap1000/label.py` |
-| Train + eval | `results/full_libero_recap140/experiment.py` | `results/full_libero_recap1000/run.py` |
+## Run it
 
-Episode files, features, critics, labels, and training checkpoints are not in
-git. The scripts write them under `/data21/qianb2608/rlinf_local_data/`.
-Change `data` in each `settings.py` before rerunning on another machine.
+```bash
+# Install the RLinf virtualenv first (README.md, embodied + OpenPI + LIBERO).
+source examples/sft/full_libero_recap/env.sh
+
+# Mainland China: export HF_ENDPOINT=https://hf-mirror.com
+python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download(
+    "THU-SIGS-EILAB/Pi05_few_shot_libero_16_steering_zv",
+    revision="62b34a983d9c50c15d6ae9e97664e11f62e70eb0",
+    local_dir="checkpoints/Pi05_few_shot_libero_16_steering_zv",
+    allow_patterns=["global_step_20000/**"],
+)
+PY
+
+bash examples/sft/full_libero_recap/pipeline.sh
+```
+
+`env.sh` sets `PI05_FEWSHOT_DIR` to
+`checkpoints/Pi05_few_shot_libero_16_steering_zv/global_step_20000` and
+`FULL_LIBERO_DATA_ROOT` to `datasets/derived/full_libero_recap1000`. Export
+either variable before sourcing `env.sh` if those files live somewhere else.
+The directory must contain `actor/model_state_dict/full_weights.pt` and
+`physical-intelligence/libero/norm_stats.json`.
+
+`pipeline.sh` collects any missing episodes, builds the manifest, extracts
+features, fits the critic, trains for 22,835 steps, then evaluates seeds
+195, 196, and 197. Set `FULL_LIBERO_STAGE` to `collect`, `inventory`,
+`features`, `label`, `train`, or `eval` to run one stage. `all` is the
+default. `FULL_LIBERO_SKIP_EVAL=1` stops after training.
+
+Training the recorded batch (global 64 = 8 × micro-batch 8) needs 8 GPUs.
+`FULL_LIBERO_ALLOW_FEWER_GPUS=1` only skips that check. The config still
+asks for a global batch of 64, so fewer GPUs will not reproduce this run. A rerun resumes the
+newest complete `global_step_*` (weights larger than 8 GB and
+`actor/dcp_checkpoint/.metadata` present). `FULL_LIBERO_NO_RESUME=1` starts
+again. `FULL_LIBERO_RESUME_DIR` selects one checkpoint directory, the parent
+of `actor/`.
+
+The trial list is frozen in
+`examples/sft/full_libero_recap/cohort_trials.json`: 25 training resets per
+task, plus validation trials 36 and 37. Collection uses that list. The
+recorded cohort has 203,719 frames. After inventory, training uses the frame
+count in `small.json`. Export `FULL_LIBERO_FRAMES=203719` before `pipeline.sh`
+if a recollect must match that count exactly.
+
+| Stage | Script |
+|---|---|
+| Environment | `examples/sft/full_libero_recap/env.sh` |
+| Paths and cohort | `examples/sft/full_libero_recap/settings.py`, `cohort_trials.json` |
+| Rollouts | `examples/sft/full_libero_recap/collect.py` |
+| Manifest | `examples/sft/full_libero_recap/inventory.py` |
+| Features | `examples/sft/full_libero_recap/features.py` |
+| Labels | `examples/sft/full_libero_recap/label.py` |
+| Train config | `examples/sft/config/full_libero_recap1000.yaml` |
+| Eval | `examples/sft/full_libero_recap/eval_suites.py` |
+| All of the above | `examples/sft/full_libero_recap/pipeline.sh` |
+
+The original records under `results/full_libero_recap1000/` and
+`logs/setup/env.sh` are what produced the numbers below. They are not in the
+git tree.
 
 ---
 
@@ -184,17 +239,18 @@ on.
 
 ## 0. Setup
 
-Source `logs/setup/env.sh` before every stage. It sets `REPO_PATH`, the RLinf
-virtualenv, `PYTHONPATH`, `LIBERO_CONFIG_PATH`, `MUJOCO_GL=egl`, and
-`PYOPENGL_PLATFORM=egl`.
+Source `examples/sft/full_libero_recap/env.sh` before every stage. It sets
+`REPO_PATH`, the RLinf virtualenv, `PYTHONPATH`, `LIBERO_CONFIG_PATH`,
+`MUJOCO_GL=egl`, `PYOPENGL_PLATFORM=egl`, `PI05_FEWSHOT_DIR`, and
+`FULL_LIBERO_DATA_ROOT`.
 
 Hardware for the recorded run: 8 GPUs. Training uses all 8
 (`actor.micro_batch_size: 8`, `actor.global_batch_size: 64`). Feature
-extraction and critic fitting are one process per GPU. Collection of the
-extra 11 resets used 2 GPUs per suite for Spatial, Goal, and LIBERO-10
-(`results/full_libero_recap1000/collect.sh`). Evaluation runs the four suites
-at once on GPU pairs `6,7` / `4,5` / `2,3` / `0,1`
-(`results/full_libero_recap140/longer_training/cfg_sweep/multi_seed/run.py`).
+extraction and critic fitting are one process per GPU. `pipeline.sh` collects
+with `FULL_LIBERO_COLLECT_WORKERS` processes (default 4), one suite at a
+time. Evaluation with 8 visible GPUs runs the four suites at once on GPU
+pairs `6,7` / `4,5` / `2,3` / `0,1`. With fewer GPUs the suites run one after
+another on `FULL_LIBERO_EVAL_GPUS` (default `0,1`).
 
 Run one RLinf job per host. A second job attaches to the same Ray instance,
 and the first process to exit tears the other one down. The scripts set
@@ -216,35 +272,24 @@ Datasets inside the file: `primary_images_jpeg`, `wrist_images_jpeg` (variable-l
 `action_representation=cosmos_signed_minus1_plus1`. A failure is kept only
 when it ran to the suite horizon. A success can be shorter.
 
-`results/full_libero_recap1000/collect.py` is the collector for the extra
-resets (trials 16–26). It loads the policy from `prior/resolved.yaml`, steps
-all 10 tasks of one suite in one vectorized env, and chunks actions by 16.
-Policy seed is `912000 + 1000 * suite_index + trial`.
+`examples/sft/full_libero_recap/collect.py` is the collector. It loads the
+step-20000 policy, steps all 10 tasks of one suite in one vectorized env, and
+chunks actions by 16. LIBERO-Object uses policy seed `812000 + trial` and
+reset ids `50 * task + trial`. The other suites use
+`912000 + 1000 * suite_index + trial` and the cumulative reset bins. The
+trial ids come from `cohort_trials.json`.
 
 ```bash
-source logs/setup/env.sh
-bash results/full_libero_recap1000/collect.sh
+source examples/sft/full_libero_recap/env.sh
+FULL_LIBERO_STAGE=collect bash examples/sft/full_libero_recap/pipeline.sh
 ```
 
-Then build the cohort. This hardlinks the 560-episode files plus the new
-ones, and checks the checkpoint path, gripper convention, and frame counts:
-
-```bash
-python results/full_libero_recap1000/inventory.py
-```
-
-Expected printout is `cohorts.json`: 250 episodes per suite, 1,000 training
-episodes, 203,719 frames.
-
-The 560-episode cohort is the same idea with a smaller draw:
-
-```bash
-python results/full_libero_recap140/inventory.py
-```
-
-That expects 140 episodes per suite and 114,227 frames. Its source rollouts
-already have to be on disk under `full_libero_selfroll_8k` (and
-`object_selfroll_2k` for Object).
+`inventory.py` checks the gripper convention and frame counts, then writes
+`manifest.json` and `small.json`. The expected printout is 250 episodes per
+suite, 1,000 training episodes. The recorded run had 203,719 frames. A new
+collection is accepted as long as every trial in `cohort_trials.json` is
+present; it does not have to match a previous machine's absolute checkpoint
+path.
 
 ---
 
@@ -256,19 +301,18 @@ tower (`paligemma_with_expert.paligemma.model.vision_tower`), both cameras,
 224×224, mean-pooled, concatenated to 2304 dimensions, stored as float16.
 
 ```bash
-python -m torch.distributed.run --standalone --nproc-per-node=8 \
-  results/full_libero_recap1000/features.py
+source examples/sft/full_libero_recap/env.sh
+FULL_LIBERO_STAGE=features bash examples/sft/full_libero_recap/pipeline.sh
 ```
 
-One `.npy` per episode under `$data/features/`. The script skips files that
-already exist, and `inventory.py` hardlinks features that were computed for
-the 560-episode run. Rank 0 prints one line per episode it writes.
+One `.npy` per episode under `$FULL_LIBERO_DATA_ROOT/features/`. The script
+skips files that already exist. Rank 0 prints one line per episode it writes.
 
 ---
 
 ## Stage 3 — Return critic and RECAP labels
 
-`results/full_libero_recap1000/label.py`, one GPU shard per task (40 tasks,
+`examples/sft/full_libero_recap/label.py`, one GPU shard per task (40 tasks,
 8 GPUs).
 
 For each task:
@@ -301,31 +345,30 @@ For each task:
    episodes share one ranking. There is no "all frames of a success are
    positive" rule.
 
-5. Trials 36 and 37 are scored by the average of the three folds and logged
-   as validation MAE and outcome AUC. They are not written into the training
-   sidecars.
+5. Trials 36 and 37 are scored by the three folds and are not written into
+   the training sidecars.
 
-Sidecars go to `$data/advantages/small/<suite>/<episode>.cosmos-advantage.hdf5`
+Sidecars go to `$FULL_LIBERO_DATA_ROOT/advantages/small/<suite>/<episode>.cosmos-advantage.hdf5`
 with datasets `advantage` (0/1) and `advantage_continuous`. The training tag
 is `small`.
 
 ```bash
-python -m torch.distributed.run --standalone --nproc-per-node=8 \
-  results/full_libero_recap1000/label.py
+source examples/sft/full_libero_recap/env.sh
+FULL_LIBERO_STAGE=label bash examples/sft/full_libero_recap/pipeline.sh
 ```
 
-`results/full_libero_recap1000/pipeline.sh` runs inventory, then features,
-then labels, then training. It touches `labels_complete` so a rerun skips
-the GPU stages.
+`pipeline.sh` touches `$FULL_LIBERO_DATA_ROOT/labels_complete` after a
+successful label stage, so a later `all` run skips features and labels.
+Delete that file to fit them again.
 
 ---
 
 ## Stage 4 — Train
 
 Trainer: `examples/sft/train_pi05_libero10_recap_matrix.py`.
-The 1,000-episode config that was actually launched is
-`results/full_libero_recap1000/train.yaml`. `run.py` regenerates it from the
-560-episode config and then trains.
+The config is `examples/sft/config/full_libero_recap1000.yaml`. It inherits
+the LIBERO-10 World-Pilot loader and turns Z, V, action steering, and
+condition dropout off.
 
 What the YAML fixes:
 
@@ -353,38 +396,30 @@ Two checkpoints, chosen so the 1,000-episode run can be compared with the
 the way. The two steps above are the ones that were evaluated.
 
 ```bash
-source logs/setup/env.sh
-cd "$REPO_PATH"
-export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
-export RAY_ADDRESS=local RAY_TMPDIR=/tmp/r1000train
-python examples/sft/train_pi05_libero10_recap_matrix.py \
-  --config-path results/full_libero_recap1000 \
-  --config-name train \
-  hydra.run.dir=results/full_libero_recap1000/hydra
+source examples/sft/full_libero_recap/env.sh
+FULL_LIBERO_STAGE=train bash examples/sft/full_libero_recap/pipeline.sh
 ```
 
-Or run the whole recorded sequence, which waits until 8 GPUs have ≥50 GB
-free and then trains only the missing steps:
+Or the whole sequence, including collection when episodes are missing:
 
 ```bash
-bash results/full_libero_recap1000/pipeline.sh
+bash examples/sft/full_libero_recap/pipeline.sh
 ```
 
 Weights land at
 
-`$data/training/seed_42/full_libero_recap1000_seed_42/checkpoints/global_step_<N>/actor/model_state_dict/full_weights.pt`.
+`$FULL_LIBERO_DATA_ROOT/training/seed_42/full_libero_recap1000_seed_42/checkpoints/global_step_<N>/actor/model_state_dict/full_weights.pt`.
 
 A checkpoint counts as complete only when `full_weights.pt` is larger than
 8 GB and `actor/dcp_checkpoint/.metadata` exists. Resume with
 `runner.resume_dir` set to the `global_step_<N>` directory (the parent of
-`actor/`).
+`actor/`). `pipeline.sh` does that automatically for the newest complete
+checkpoint.
 
-The 560-episode teacher is `results/full_libero_recap140/experiment.py`.
-It trains `small_recap` for `2 * 2134 = 4268` steps from the same
-initialization, with the same CFG settings, then evaluates. A later sweep
-(`results/full_libero_recap140/longer_training/`) continued that run to
-8,536 and 12,804 steps. Step 12,804 of that run is the `recap560` column in
-the table below.
+The 560-episode teacher was an earlier local run (`small_recap`, then a
+longer sweep to 8,536 and 12,804 steps). Step 12,804 of that run is the
+`recap560` column in the table below. Reproducing the 79.7% teacher does not
+require those scripts; train the 1,000-episode config to step 22,835.
 
 ---
 
@@ -397,31 +432,22 @@ the action is the positive-prompt branch only
 (`(1 - 1) * plain + 1 * positive`). The plain-prompt branch is still what
 the 10% unconditional dropout trained.
 
-`results/full_libero_recap1000/run.py` writes one eval config per suite under
-`results/full_libero_recap1000/eval_templates/step<N>/<suite>/config.yaml`
-and launches them through
-`results/full_libero_recap140/longer_training/cfg_sweep/multi_seed/run.py`.
-GPU pairs are Spatial `6,7`, Object `4,5`, Goal `2,3`, LIBERO-10 `0,1`.
-Seeds 195, 196, 197. A finished suite writes `eval_result.json` with
-`status: passed`, `num_trajectories: 500`, and per-task
-`task_XX/num_successes`.
-
-To score one suite of one checkpoint by hand:
+`examples/sft/full_libero_recap/eval_suites.py` launches one eval per suite.
+With 8 GPUs the pairs are Spatial `6,7`, Object `4,5`, Goal `2,3`, LIBERO-10
+`0,1`, and the four suites of one seed run together. Seeds 195, 196, 197.
+Default `env.eval.total_num_envs` is 32 (`FULL_LIBERO_EVAL_ENVS`). A finished
+suite writes `eval_result.json`.
 
 ```bash
-source logs/setup/env.sh
-python evaluations/eval_pi05_libero10_world_pilot.py \
-  --config-path results/full_libero_recap1000/eval_templates/step22835/libero_spatial \
-  --config-name config \
-  runner.eval_seed=195 \
-  hydra.run.dir=results/full_libero_recap1000/eval/195/step22835/libero_spatial/hydra
+source examples/sft/full_libero_recap/env.sh
+FULL_LIBERO_STAGE=eval FULL_LIBERO_EVAL_STEPS=22835 \
+  bash examples/sft/full_libero_recap/pipeline.sh
 ```
 
-Change `experiment.suite`, `env.eval.task_suite_name`, the horizon, and the
-GPU pair together. Keep the reset order, the 50 trials, the pipeline, and
-the seed fixed when you compare checkpoints. `run.py` rebuilds
-`summary.json` while evals are in flight. `full2000` is all 2,000 episodes.
-`uncollected400` is trials 40–49 of every task.
+`max_steps_per_rollout_epoch` is `9 * ceil(horizon / 16) * 16`. Keep the
+reset order, the 50 trials, and the seed fixed when you compare checkpoints.
+`full2000` is all 2,000 episodes. `uncollected400` is trials 40–49 of every
+task.
 
 ---
 
@@ -521,6 +547,9 @@ report both `full2000` and `uncollected400`.
 - **Two READMEs.** [README.md](README.md) is LIBERO-10 with Cosmos-HIL
   rollouts and a Cosmos Z/V cache. This file is four suites, self-rollouts,
   and a learned return critic. The manifests are not interchangeable.
+- **`results/` and `logs/` are gitignored.** A clone does not contain
+  `results/full_libero_recap1000/` or `logs/setup/env.sh`. Use
+  `examples/sft/full_libero_recap/pipeline.sh`.
 - **Collection success is not the baseline.** The baseline is the
   stage-5 evaluation of step 20000 (76.7% over 2,000 episodes). The fraction
   of successful training episodes (769/1,000) uses different resets and is
@@ -530,10 +559,9 @@ report both `full2000` and `uncollected400`.
   `action_representation: cosmos_signed_minus1_plus1` in the data config.
 - **Action horizon 16.** Set it explicitly. The default `pi05_libero` horizon
   in upstream RLinf is 10.
-- **NFS.** The recorded training read HDF5 from node-local disk
-  (`/data21/...`). Copy `source/` and `advantages/` locally if the data
-  directory is on NFS.
+- **NFS.** Put `FULL_LIBERO_DATA_ROOT` on node-local disk. The recorded
+  training read HDF5 from `/data21/...`, not from NFS.
 - **Checkpoint completeness.** A `full_weights.pt` without
-  `dcp_checkpoint/.metadata` will not resume. `run.py` ignores those
+  `dcp_checkpoint/.metadata` will not resume. `pipeline.sh` ignores those
   directories.
 - **One Ray job per host.** See [Setup](#0-setup).

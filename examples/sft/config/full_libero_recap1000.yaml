@@ -1,0 +1,66 @@
+# Four-suite self-rollout RECAP. 1,000 training episodes, Z/V off, positive
+# prompt. Inherits the World-Pilot loader from the LIBERO-10 RECAP config and
+# turns the Cosmos conditioners off. See FULL_LIBERO_RECAP.md.
+defaults:
+  - cycle2_step80_self_hil_recap
+  - _self_
+
+cluster:
+  component_placement:
+    actor: ${oc.env:RLINF_RECAP_TRAIN_ACCELERATORS,0-7}
+
+runner:
+  max_steps: 22835
+  save_interval: 4268
+  resume_dir: null
+  logger:
+    log_path: ${oc.env:FULL_LIBERO_DATA_ROOT}/training/seed_42
+    experiment_name: full_libero_recap1000_seed_42
+
+experiment:
+  arm: recap1000
+  output_root: ${oc.env:FULL_LIBERO_DATA_ROOT}/training
+
+actor:
+  group_name: FullLiberoRecap1000Actor
+  micro_batch_size: 8
+  global_batch_size: 64
+  model:
+    model_path: ${oc.env:PI05_FEWSHOT_DIR}
+    openpi_data:
+      norm_stats_path: ${oc.env:PI05_FEWSHOT_DIR}/physical-intelligence/libero/norm_stats.json
+    openpi:
+      train_expert_only: false
+      world_pilot:
+        enabled: true
+        use_latent_steering: false
+        use_value_steering: false
+        use_action_steering: false
+        use_recap_cfg: true
+        recap_unconditional_prob: 0.1
+        recap_guidance_scale: 1.5
+        condition_dropout_prob: 0.0
+        condition_dropout_mode: "none"
+  optim:
+    total_training_steps: 22835
+    lr_warmup_steps: 204
+  fsdp_config:
+    gradient_checkpointing: false
+
+data:
+  train_data_paths: ${oc.env:FULL_LIBERO_DATA_ROOT}/source
+  num_workers: 1
+  world_pilot:
+    include_wam: false
+    source: cosmos_policy
+    selection: all_completed_self_hil_rollouts
+    suite: all
+    dataset_dir: ${oc.env:FULL_LIBERO_DATA_ROOT}/source
+    paired_cache_dir: null
+    advantage_dir: ${oc.env:FULL_LIBERO_DATA_ROOT}/advantages
+    advantage_tag: small
+    action_representation: cosmos_signed_minus1_plus1
+    selection_manifest: ${oc.env:FULL_LIBERO_DATA_ROOT}/small.json
+    selection_manifest_key: cosmos
+    expected_episode_count: 1000
+    expected_frame_count: ${oc.env:FULL_LIBERO_FRAMES,203719}
