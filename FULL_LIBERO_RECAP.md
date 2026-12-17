@@ -444,14 +444,31 @@ FULL_LIBERO_STAGE=eval FULL_LIBERO_EVAL_STEPS=22835 \
   bash examples/sft/full_libero_recap/pipeline.sh
 ```
 
-`max_steps_per_rollout_epoch` is `9 * ceil(horizon / 16) * 16`. Keep the
-reset order, the 50 trials, and the seed fixed when you compare checkpoints.
+`max_steps_per_rollout_epoch` is
+`max(9, ceil(500 / total_num_envs)) * ceil(horizon / 16) * 16`. At the default
+32 environments this covers 16 waves of resets. Keep the reset order, the 50
+trials, and the seed fixed when you compare checkpoints.
+
+The evaluator uses short Ray temporary paths to fit the Unix socket limit. Set
+`RECAP_OSMESA_LIBDIR` to a directory containing the OSMesa runtime libraries to
+use software camera rendering for Goal and LIBERO-10. Policy inference stays on
+the assigned GPUs. The native result records the chosen renderer.
+
+If a dispatcher starts evaluation on another node, it can write
+`$FULL_LIBERO_DATA_ROOT/eval/.remote-seed-<seed>` with the job's absolute log
+path on the first line and a suite name or `all` on the second. The local
+evaluator waits for each assigned receipt or for `seed<seed>_exit=` in the log.
+The dispatcher can remove the marker after confirming the remote job has ended.
+
 `full2000` is all 2,000 episodes. `uncollected400` is trials 40–49 of every
 task.
 
 ---
 
 ## Results
+
+The December 17, 2026 reproduction records a separate set of scores and
+its runtime adjustments. [Reproduction report](reports/full_libero_recap_reproduction_20261217.md)
 
 3 seeds × 500 episodes per suite. "Baseline" is step 20000 with Z/V off and
 the positive-prompt scale at 0 (plain prompt). "560-ep" is that data trained

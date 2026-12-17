@@ -5,12 +5,12 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from math import ceil
 from pathlib import Path
 
 import torch
-
 from settings import CHECKPOINT_DIR, DATA_ROOT, HORIZONS, REPO_PATH
 
 
@@ -32,6 +32,7 @@ def _checkpoint(step: int) -> Path:
 
 
 def _evaluate(step: int, seed: int, suite: str, devices: str, num_envs: str) -> None:
+    _wait_for_remote_suite(step, seed, suite)
     horizon = HORIZONS[suite]
     weights = _checkpoint(step)
     dest = DATA_ROOT / "eval" / str(seed) / f"step{step}" / suite
@@ -39,7 +40,13 @@ def _evaluate(step: int, seed: int, suite: str, devices: str, num_envs: str) -> 
     if (dest / "eval_result.json").is_file():
         print(f"skip {seed} step{step} {suite}", flush=True)
         return
-    rollout_steps = 9 * ceil(horizon / 16) * 16
+    # Leave enough waves to finish all 500 trials even if each uses its full horizon.
+    rollout_waves = max(9, ceil(500 / int(num_envs)))
+    rollout_steps = rollout_waves * ceil(horizon / 16) * 16
+    osmesa_libdir = os.environ.get("RECAP_OSMESA_LIBDIR")
+    renderer = (
+        "osmesa" if osmesa_libdir and suite in {"libero_10", "libero_goal"} else "egl"
+    )
     cmd = [
         sys.executable,
         "evaluations/eval_pi05_libero10_world_pilot.py",
@@ -49,6 +56,7 @@ def _evaluate(step: int, seed: int, suite: str, devices: str, num_envs: str) -> 
         f"experiment.suite={suite}",
         f"experiment.output_root={dest}",
         f"experiment.arm=step{step}",
+        f"+experiment.renderer={renderer}",
         f"env.eval.task_suite_name={suite}",
         f"env.eval.max_episode_steps={horizon}",
         f"env.eval.max_steps_per_rollout_epoch={rollout_steps}",
@@ -69,9 +77,51 @@ def _evaluate(step: int, seed: int, suite: str, devices: str, num_envs: str) -> 
         f"cluster.component_placement.env='{devices}'",
         f"cluster.component_placement.rollout='{devices}'",
     ]
-    env = dict(os.environ, RAY_ADDRESS="local", RAY_TMPDIR=f"/tmp/full_libero_{seed}_{step}_{suite}")
+    # Ray appends its session and socket paths to this directory.
+    suite_suffix = suite.removeprefix("libero_")
+    env = dict(
+        os.environ,
+        RAY_ADDRESS="local",
+        RAY_TMPDIR=f"/tmp/rc-{seed}-{step}-{suite_suffix}",
+    )
+    if renderer == "osmesa":
+        libraries = [osmesa_libdir, env.get("LD_LIBRARY_PATH")]
+        env.update(
+            MUJOCO_GL="osmesa",
+            PYOPENGL_PLATFORM="osmesa",
+            LP_NUM_THREADS="1",
+            LD_LIBRARY_PATH=os.pathsep.join(filter(None, libraries)),
+        )
     print(f"eval seed {seed} step {step} {suite} on {devices}", flush=True)
     subprocess.run(cmd, cwd=REPO_PATH, env=env, check=True)
+
+
+def _wait_for_remote_suite(step: int, seed: int, suite: str) -> None:
+    # The dispatcher writes this marker after the other node starts the job.
+    root = DATA_ROOT / "eval"
+    marker = root / f".remote-seed-{seed}"
+    if not marker.is_file():
+        return
+    path, scope = marker.read_text().splitlines()
+    if scope not in ("all", suite):
+        return
+    remote_log = Path(path)
+    receipt = root / str(seed) / f"step{step}" / suite / "eval_result.json"
+    print(
+        f"Waiting for {suite} seed {seed} running on another node: {remote_log}",
+        flush=True,
+    )
+    while marker.is_file():
+        if receipt.is_file():
+            return
+        try:
+            with remote_log.open("rb") as handle:
+                handle.seek(max(0, remote_log.stat().st_size - 65536))
+                if f" seed{seed}_exit=".encode() in handle.read():
+                    return
+        except FileNotFoundError:
+            pass
+        time.sleep(15)
 
 
 def main() -> None:
@@ -101,7 +151,7 @@ def main() -> None:
     else:
         default_pair = "0,1" if count >= 2 else "0"
         pair = os.environ.get("FULL_LIBERO_EVAL_GPUS", default_pair)
-        devices = {suite: pair for suite in HORIZONS}
+        devices = dict.fromkeys(HORIZONS, pair)
         workers = 1
     envs = os.environ.get("FULL_LIBERO_EVAL_ENVS", "32")
     for step in steps:
